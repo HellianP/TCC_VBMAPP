@@ -1,0 +1,831 @@
+/**
+ * VB-MAPP Nível 1 — Lógica Principal (app.js)
+ * Estado central, renderização, cronômetro, localStorage e eventos
+ */
+
+(() => {
+  "use strict";
+
+  // ═══════════════════════════════════════════════════════════
+  //  CONSTANTES
+  // ═══════════════════════════════════════════════════════════
+  const STORAGE_KEY = "vbmapp_draft_state";
+  const DEFAULT_COLORS = ["#FACC15", "#38BDF8", "#FB923C", "#4ADE80"];
+
+  // ═══════════════════════════════════════════════════════════
+  //  ESTADO CENTRAL
+  // ═══════════════════════════════════════════════════════════
+  function createDefaultState() {
+    return {
+      patient: { code: "", birthDate: "" },
+      activeAssessment: 0,
+      assessments: DEFAULT_COLORS.map((color, i) => ({
+        date: "",
+        evaluator: "",
+        color: color,
+        scores: {},  // { milestone_id: 0 | 0.5 | 1 }
+        notes: {}    // { milestone_id: "text" }
+      })),
+      uiMode: "quick",  // "quick" | "guided"
+      activeTab: 0       // 0=Avaliação, 1=Longitudinal, 2=Exportar
+    };
+  }
+
+  let state = createDefaultState();
+
+  // ═══════════════════════════════════════════════════════════
+  //  PERSISTÊNCIA (localStorage)
+  // ═══════════════════════════════════════════════════════════
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      showSaveIndicator();
+    } catch (e) {
+      console.warn("Erro ao salvar no localStorage:", e);
+    }
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw);
+        // Merge com defaults para garantir estrutura
+        state = { ...createDefaultState(), ...saved };
+        // Garante que assessments tem 4 entradas
+        while (state.assessments.length < 4) {
+          state.assessments.push({
+            date: "", evaluator: "",
+            color: DEFAULT_COLORS[state.assessments.length],
+            scores: {}, notes: {}
+          });
+        }
+      }
+    } catch (e) {
+      console.warn("Erro ao carregar do localStorage:", e);
+      state = createDefaultState();
+    }
+  }
+
+  let saveTimeout = null;
+  function debounceSave() {
+    clearTimeout(saveTimeout);
+    saveTimeout = setTimeout(saveState, 300);
+  }
+
+  function showSaveIndicator() {
+    const el = document.getElementById("saveIndicator");
+    if (!el) return;
+    el.classList.add("saving");
+    el.querySelector(".save-text").textContent = "Salvando…";
+    setTimeout(() => {
+      el.classList.remove("saving");
+      el.querySelector(".save-text").textContent = "Salvo";
+    }, 600);
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  //  HELPERS
+  // ═══════════════════════════════════════════════════════════
+  function $(sel) { return document.querySelector(sel); }
+  function $$(sel) { return document.querySelectorAll(sel); }
+
+  function activeAssessment() {
+    return state.assessments[state.activeAssessment];
+  }
+
+  function calcAge(birthDate) {
+    if (!birthDate) return null;
+    const birth = new Date(birthDate);
+    const now = new Date();
+    if (isNaN(birth.getTime())) return null;
+    let months = (now.getFullYear() - birth.getFullYear()) * 12 +
+                 (now.getMonth() - birth.getMonth());
+    if (now.getDate() < birth.getDate()) months--;
+    if (months < 0) months = 0;
+    const years = Math.floor(months / 12);
+    const rem = months % 12;
+    if (years > 0) return `${years}a ${rem}m`;
+    return `${months}m`;
+  }
+
+  function getTotalScore() {
+    const scores = activeAssessment().scores;
+    let total = 0;
+    VB_MAPP_LEVEL1.forEach(m => {
+      if (scores[m.id] !== undefined && scores[m.id] !== null) {
+        total += scores[m.id];
+      }
+    });
+    return total;
+  }
+
+  function getDomainScore(domainKey) {
+    const scores = activeAssessment().scores;
+    let total = 0;
+    getMilestonesByDomain(domainKey).forEach(m => {
+      if (scores[m.id] !== undefined && scores[m.id] !== null) {
+        total += scores[m.id];
+      }
+    });
+    return total;
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  //  CRONÔMETRO
+  // ═══════════════════════════════════════════════════════════
+  const timers = {}; // { milestoneId: { interval, remaining, total, running } }
+
+  function parseToTime(toTime) {
+    if (!toTime) return 0;
+    const match = toTime.match(/(\d+)\s*min/i);
+    return match ? parseInt(match[1], 10) * 60 : 0;
+  }
+
+  function formatTime(seconds) {
+    const m = Math.floor(seconds / 60);
+    const s = seconds % 60;
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  }
+
+  function startTimer(milestoneId) {
+    const t = timers[milestoneId];
+    if (!t || t.running) return;
+    t.running = true;
+    t.interval = setInterval(() => {
+      t.remaining--;
+      updateTimerDisplay(milestoneId);
+      if (t.remaining <= 0) {
+        stopTimer(milestoneId);
+        onTimerEnd(milestoneId);
+      }
+    }, 1000);
+  }
+
+  function pauseTimer(milestoneId) {
+    const t = timers[milestoneId];
+    if (!t) return;
+    t.running = false;
+    clearInterval(t.interval);
+  }
+
+  function resetTimer(milestoneId) {
+    const t = timers[milestoneId];
+    if (!t) return;
+    pauseTimer(milestoneId);
+    t.remaining = t.total;
+    updateTimerDisplay(milestoneId);
+  }
+
+  function stopTimer(milestoneId) {
+    const t = timers[milestoneId];
+    if (!t) return;
+    t.running = false;
+    clearInterval(t.interval);
+  }
+
+  function onTimerEnd(milestoneId) {
+    // Visual flash + optional beep
+    const display = document.querySelector(`[data-timer="${milestoneId}"] .timer-display`);
+    if (display) {
+      display.classList.add("danger");
+      display.textContent = "00:00 ✓";
+    }
+    // Simple beep
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.frequency.value = 880;
+      gain.gain.value = 0.15;
+      osc.start();
+      osc.stop(ctx.currentTime + 0.3);
+    } catch (e) { /* no audio */ }
+  }
+
+  function updateTimerDisplay(milestoneId) {
+    const t = timers[milestoneId];
+    if (!t) return;
+    const el = document.querySelector(`[data-timer="${milestoneId}"] .timer-display`);
+    if (!el) return;
+    el.textContent = formatTime(t.remaining);
+    el.classList.remove("warning", "danger");
+    const pct = t.remaining / t.total;
+    if (pct <= 0.1) el.classList.add("danger");
+    else if (pct <= 0.25) el.classList.add("warning");
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  //  RENDERIZAÇÃO — Acordeão de Domínios
+  // ═══════════════════════════════════════════════════════════
+  function renderAccordion() {
+    const container = $("#domains-accordion");
+    if (!container) return;
+    container.innerHTML = "";
+
+    VB_MAPP_DOMAINS.forEach((domain, di) => {
+      const milestones = getMilestonesByDomain(domain.key);
+      const domainScore = getDomainScore(domain.key);
+
+      const section = document.createElement("div");
+      section.className = "domain-section" + (di === 0 ? " open" : "");
+      section.dataset.domain = domain.key;
+
+      // Header
+      section.innerHTML = `
+        <div class="domain-header" data-domain="${domain.key}">
+          <span class="domain-icon" style="background:${domain.color}15; color:${domain.color}">${domain.icon}</span>
+          <span class="domain-name">${domain.name}</span>
+          <span class="domain-score-badge" style="background:${domain.color}18; color:${domain.color}">${domainScore.toFixed(1)} / 5.0</span>
+          <span class="domain-chevron">▾</span>
+        </div>
+        <div class="domain-body">
+          ${milestones.map(m => renderMilestoneCard(m, domain)).join("")}
+        </div>
+      `;
+
+      container.appendChild(section);
+    });
+
+    // Bind accordion toggle
+    $$(".domain-header").forEach(header => {
+      header.addEventListener("click", () => {
+        const section = header.closest(".domain-section");
+        section.classList.toggle("open");
+      });
+    });
+
+    // Bind score buttons, criteria, timers, notes
+    bindMilestoneEvents();
+  }
+
+  function renderMilestoneCard(milestone, domain) {
+    const currentScore = activeAssessment().scores[milestone.id];
+    const currentNote = activeAssessment().notes[milestone.id] || "";
+    const isQuick = state.uiMode === "quick";
+
+    // Score buttons (quick mode)
+    const quickHTML = `
+      <div class="score-buttons ${isQuick ? "" : "hidden"}">
+        ${[0, 0.5, 1].map(s => {
+          const active = currentScore === s ? " active" : "";
+          const label = s === 0 ? "0" : s === 0.5 ? "½" : "1";
+          return `<button class="score-btn${active}" data-milestone="${milestone.id}" data-score="${s}">
+            ${label}
+            <span class="score-label">${s === 0 ? "Não adquirido" : s === 0.5 ? "Emergente" : "Adquirido"}</span>
+          </button>`;
+        }).join("")}
+      </div>`;
+
+    // Criteria (guided mode)
+    const guidedHTML = `
+      <div class="full-question ${isQuick ? "" : "visible"}" data-q="${milestone.id}">${milestone.fullQuestion}</div>
+      <div class="score-criteria ${isQuick ? "" : "visible"}" data-criteria="${milestone.id}">
+        ${[
+          { val: 1, tag: "tag-1", label: "1.0 — Adquirido", text: milestone.criteria.score_1_0 },
+          { val: 0.5, tag: "tag-05", label: "½ — Emergente", text: milestone.criteria.score_0_5 },
+          { val: 0, tag: "tag-0", label: "0.0 — Não adquirido", text: milestone.criteria.score_0_0 }
+        ].map(opt => {
+          const sel = currentScore === opt.val ? " selected" : "";
+          const checked = currentScore === opt.val ? " checked" : "";
+          return `<label class="criteria-option${sel}" data-milestone="${milestone.id}" data-score="${opt.val}">
+            <input type="radio" name="criteria_${milestone.id}" value="${opt.val}"${checked}>
+            <div class="criteria-text">
+              <span class="criteria-score-tag ${opt.tag}">${opt.label}</span>
+              <p class="criteria-desc">${opt.text}</p>
+            </div>
+          </label>`;
+        }).join("")}
+      </div>`;
+
+    // Timer (only for TO milestones)
+    let timerHTML = "";
+    if (milestone.toTime) {
+      const totalSec = parseToTime(milestone.toTime);
+      // Initialize timer state
+      if (!timers[milestone.id]) {
+        timers[milestone.id] = { interval: null, remaining: totalSec, total: totalSec, running: false };
+      }
+      const t = timers[milestone.id];
+      timerHTML = `
+        <div class="timer-container" data-timer="${milestone.id}">
+          <span class="timer-label">⏱ Observação ${milestone.toTime}</span>
+          <span class="timer-display">${formatTime(t.remaining)}</span>
+          <div class="timer-buttons">
+            <button class="timer-btn timer-play" data-action="play" data-timer-id="${milestone.id}" title="Iniciar">▶</button>
+            <button class="timer-btn timer-pause" data-action="pause" data-timer-id="${milestone.id}" title="Pausar">⏸</button>
+            <button class="timer-btn timer-reset" data-action="reset" data-timer-id="${milestone.id}" title="Reiniciar">↺</button>
+          </div>
+        </div>`;
+    }
+
+    return `
+      <div class="milestone-card" data-milestone-card="${milestone.id}">
+        <div class="milestone-top">
+          <span class="milestone-number" style="background:${domain.color}">${milestone.number}M</span>
+          <div class="milestone-info">
+            <div class="milestone-title">${milestone.title}</div>
+            <span class="test-badge">${milestone.testType}${milestone.toTime ? " • " + milestone.toTime : ""}</span>
+          </div>
+        </div>
+        ${quickHTML}
+        ${guidedHTML}
+        ${timerHTML}
+        <textarea class="milestone-notes" data-notes="${milestone.id}"
+          placeholder="Exemplares emitidos & observações clínicas…"
+          rows="1">${currentNote}</textarea>
+      </div>`;
+  }
+
+  // ── Bind eventos dos milestones ────────────────
+  function bindMilestoneEvents() {
+    // Score buttons (quick mode) — click again to deselect
+    $$(".score-btn").forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        const id = btn.dataset.milestone;
+        const score = parseFloat(btn.dataset.score);
+        const current = activeAssessment().scores[id];
+        const isDeselect = (current !== undefined && current !== null && current === score);
+        const newScore = isDeselect ? null : score;
+
+        setScore(id, newScore);
+        syncQuickButtons(id, newScore);
+        syncCriteriaRadio(id, newScore);
+      });
+    });
+
+    // Criteria options (guided mode) — click again to deselect
+    $$(".criteria-option").forEach(opt => {
+      opt.addEventListener("click", (e) => {
+        // Prevent default label click activation to avoid double-event bug
+        e.preventDefault();
+        const id = opt.dataset.milestone;
+        const score = parseFloat(opt.dataset.score);
+        const current = activeAssessment().scores[id];
+        const isDeselect = (current !== undefined && current !== null && current === score);
+        const newScore = isDeselect ? null : score;
+
+        setScore(id, newScore);
+        syncQuickButtons(id, newScore);
+        syncCriteriaRadio(id, newScore);
+      });
+    });
+
+    // Timer buttons
+    $$(".timer-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.timerId;
+        const action = btn.dataset.action;
+        if (action === "play") startTimer(id);
+        else if (action === "pause") pauseTimer(id);
+        else if (action === "reset") resetTimer(id);
+      });
+    });
+
+    // Notes textareas
+    $$(".milestone-notes").forEach(textarea => {
+      textarea.addEventListener("input", () => {
+        const id = textarea.dataset.notes;
+        activeAssessment().notes[id] = textarea.value;
+        debounceSave();
+        // Auto-resize
+        textarea.style.height = "auto";
+        textarea.style.height = textarea.scrollHeight + "px";
+      });
+    });
+  }
+
+  function syncCriteriaRadio(milestoneId, score) {
+    const criteria = document.querySelector(`[data-criteria="${milestoneId}"]`);
+    if (!criteria) return;
+    criteria.querySelectorAll(".criteria-option").forEach(opt => {
+      const s = parseFloat(opt.dataset.score);
+      const match = (score !== null && score !== undefined && s === score);
+      opt.classList.toggle("selected", match);
+      const radio = opt.querySelector("input[type='radio']");
+      if (radio) radio.checked = match;
+    });
+  }
+
+  function syncQuickButtons(milestoneId, score) {
+    const card = document.querySelector(`[data-milestone-card="${milestoneId}"]`);
+    if (!card) return;
+    card.querySelectorAll(".score-btn").forEach(btn => {
+      const s = parseFloat(btn.dataset.score);
+      const match = (score !== null && score !== undefined && s === score);
+      btn.classList.toggle("active", match);
+    });
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  //  SCORE MANAGEMENT
+  // ═══════════════════════════════════════════════════════════
+  function setScore(milestoneId, score) {
+    if (score === null || score === undefined) {
+      delete activeAssessment().scores[milestoneId];
+    } else {
+      activeAssessment().scores[milestoneId] = score;
+    }
+    debounceSave();
+    updateMatrix();
+    updateScoreCard();
+    updateDomainBadges();
+    ChartModule.update(activeAssessment().scores, activeAssessment().color);
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  //  RENDERIZAÇÃO — Matriz VB-MAPP
+  // ═══════════════════════════════════════════════════════════
+  function renderMatrix() {
+    const grid = $("#vbmapp-grid");
+    if (!grid) return;
+    grid.innerHTML = "";
+
+    // Rows 5M → 1M (top to bottom)
+    for (let row = 5; row >= 1; row--) {
+      // Row label
+      const rowLabel = document.createElement("div");
+      rowLabel.className = "grid-row-label";
+      rowLabel.textContent = `${row}M`;
+      grid.appendChild(rowLabel);
+
+      // Cells for each domain
+      VB_MAPP_DOMAINS.forEach(domain => {
+        const milestoneId = `${domain.key}_${row}m`;
+        const cell = document.createElement("div");
+        cell.className = "grid-cell";
+        cell.dataset.id = milestoneId;
+        cell.textContent = row;
+        cell.title = `${domain.name} — ${row}M`;
+
+        // Apply score styling
+        applyScoreToCell(cell, milestoneId);
+
+        // Click to quick-score from matrix
+        cell.addEventListener("click", () => {
+          cycleScore(milestoneId);
+        });
+
+        grid.appendChild(cell);
+      });
+    }
+
+    // Bottom row: column labels
+    const corner = document.createElement("div");
+    corner.className = "grid-corner grid-row-label";
+    corner.textContent = "";
+    grid.appendChild(corner);
+
+    VB_MAPP_DOMAINS.forEach(domain => {
+      const label = document.createElement("div");
+      label.className = "grid-col-label";
+      label.textContent = domain.abbr;
+      label.title = domain.name;
+      grid.appendChild(label);
+    });
+  }
+
+  function applyScoreToCell(cell, milestoneId) {
+    const score = activeAssessment().scores[milestoneId];
+    const color = activeAssessment().color;
+
+    cell.classList.remove("scored-full", "scored-half", "scored-zero");
+    cell.style.background = "";
+    cell.style.backgroundColor = "";
+
+    if (score === 1) {
+      cell.classList.add("scored-full");
+      cell.style.backgroundColor = color;
+    } else if (score === 0.5) {
+      cell.classList.add("scored-half");
+      cell.style.background = `linear-gradient(135deg, ${color} 50%, var(--bg-secondary) 50%)`;
+    } else if (score === 0) {
+      cell.classList.add("scored-zero");
+    }
+  }
+
+  function updateMatrix() {
+    $$(".grid-cell").forEach(cell => {
+      if (cell.dataset.id) {
+        applyScoreToCell(cell, cell.dataset.id);
+      }
+    });
+  }
+
+  function cycleScore(milestoneId) {
+    const current = activeAssessment().scores[milestoneId];
+    let next;
+    if (current === undefined || current === null) next = 1;
+    else if (current === 1) next = 0.5;
+    else if (current === 0.5) next = 0;
+    else if (current === 0) next = null; // cycle back to deselected
+    else next = 1;
+    setScore(milestoneId, next);
+    // Sync accordion UI
+    syncQuickButtons(milestoneId, next);
+    syncCriteriaRadio(milestoneId, next);
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  //  RENDERIZAÇÃO — Score Card & Domain Badges
+  // ═══════════════════════════════════════════════════════════
+  function updateScoreCard() {
+    const el = $("#totalScore");
+    if (el) el.textContent = getTotalScore().toFixed(1);
+  }
+
+  function updateDomainBadges() {
+    VB_MAPP_DOMAINS.forEach(domain => {
+      const section = document.querySelector(`[data-domain="${domain.key}"]`);
+      if (!section) return;
+      const badge = section.closest(".domain-section")
+        ? section.closest(".domain-section").querySelector(".domain-score-badge")
+        : null;
+      if (badge) {
+        badge.textContent = `${getDomainScore(domain.key).toFixed(1)} / 5.0`;
+      }
+    });
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  //  EVENTOS — Cabeçalho do Paciente
+  // ═══════════════════════════════════════════════════════════
+  function bindPatientEvents() {
+    const codeInput = $("#patientCode");
+    const birthInput = $("#birthDate");
+
+    if (codeInput) {
+      codeInput.value = state.patient.code;
+      codeInput.addEventListener("input", () => {
+        state.patient.code = codeInput.value;
+        debounceSave();
+      });
+    }
+
+    if (birthInput) {
+      birthInput.value = state.patient.birthDate;
+      updateAgeDisplay();
+      birthInput.addEventListener("change", () => {
+        state.patient.birthDate = birthInput.value;
+        updateAgeDisplay();
+        debounceSave();
+      });
+    }
+  }
+
+  function updateAgeDisplay() {
+    const el = $("#ageDisplay");
+    if (!el) return;
+    const age = calcAge(state.patient.birthDate);
+    el.textContent = age ? `Idade: ${age}` : "Idade: —";
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  //  EVENTOS — Abas de Avaliação (1ª–4ª)
+  // ═══════════════════════════════════════════════════════════
+  function bindAssessmentTabs() {
+    $$(".assessment-tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        const index = parseInt(tab.dataset.index, 10);
+        state.activeAssessment = index;
+        debounceSave();
+        refreshAssessmentUI();
+      });
+    });
+
+    // Meta inputs
+    const dateInput = $("#assessmentDate");
+    const evalInput = $("#evaluatorName");
+    const colorInput = $("#assessmentColor");
+
+    if (dateInput) {
+      dateInput.addEventListener("change", () => {
+        activeAssessment().date = dateInput.value;
+        debounceSave();
+      });
+    }
+    if (evalInput) {
+      evalInput.addEventListener("input", () => {
+        activeAssessment().evaluator = evalInput.value;
+        debounceSave();
+      });
+    }
+    if (colorInput) {
+      colorInput.addEventListener("input", () => {
+        activeAssessment().color = colorInput.value;
+        // Update tab dot color
+        const dot = $$(`.assessment-tab[data-index="${state.activeAssessment}"] .color-dot`);
+        if (dot.length) dot[0].style.background = colorInput.value;
+        debounceSave();
+        updateMatrix();
+        ChartModule.update(activeAssessment().scores, activeAssessment().color);
+      });
+    }
+  }
+
+  function refreshAssessmentUI() {
+    // Active tab visual
+    $$(".assessment-tab").forEach(tab => {
+      tab.classList.toggle("active", parseInt(tab.dataset.index, 10) === state.activeAssessment);
+    });
+
+    // Update meta inputs
+    const a = activeAssessment();
+    const dateInput = $("#assessmentDate");
+    const evalInput = $("#evaluatorName");
+    const colorInput = $("#assessmentColor");
+
+    if (dateInput) dateInput.value = a.date;
+    if (evalInput) evalInput.value = a.evaluator;
+    if (colorInput) colorInput.value = a.color;
+
+    // Update dot colors from state
+    state.assessments.forEach((assess, i) => {
+      const dots = $$(`.assessment-tab[data-index="${i}"] .color-dot`);
+      if (dots.length) dots[0].style.background = assess.color;
+    });
+
+    // Re-render everything for active assessment
+    renderAccordion();
+    renderMatrix();
+    updateScoreCard();
+    ChartModule.update(a.scores, a.color);
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  //  EVENTOS — Master Tabs
+  // ═══════════════════════════════════════════════════════════
+  function bindMasterTabs() {
+    $$(".master-tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        const tabIndex = parseInt(tab.dataset.tab, 10);
+        state.activeTab = tabIndex;
+
+        $$(".master-tab").forEach(t => t.classList.toggle("active", parseInt(t.dataset.tab, 10) === tabIndex));
+        $$(".tab-panel").forEach((p, i) => p.classList.toggle("active", i === tabIndex));
+
+        debounceSave();
+      });
+    });
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  //  EVENTOS — Modo Toggle (Quick ↔ Guided)
+  // ═══════════════════════════════════════════════════════════
+  function bindModeToggle() {
+    const quickBtn = $("#modeQuick");
+    const guidedBtn = $("#modeGuided");
+
+    if (quickBtn) {
+      quickBtn.addEventListener("click", () => switchMode("quick"));
+    }
+    if (guidedBtn) {
+      guidedBtn.addEventListener("click", () => switchMode("guided"));
+    }
+  }
+
+  function switchMode(mode) {
+    state.uiMode = mode;
+    debounceSave();
+
+    // Button visual
+    $$(".mode-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.mode === mode);
+    });
+
+    // Show/hide quick buttons vs criteria
+    const isQuick = mode === "quick";
+    $$(".score-buttons").forEach(el => {
+      el.classList.toggle("hidden", !isQuick);
+    });
+    $$(".score-criteria").forEach(el => {
+      el.classList.toggle("visible", !isQuick);
+    });
+    $$(".full-question").forEach(el => {
+      el.classList.toggle("visible", !isQuick);
+    });
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  //  EVENTOS — Chart Toggle
+  // ═══════════════════════════════════════════════════════════
+  function bindChartToggle() {
+    $$(".chart-toggle-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const type = btn.dataset.type;
+        $$(".chart-toggle-btn").forEach(b => b.classList.toggle("active", b.dataset.type === type));
+        ChartModule.setType(type, activeAssessment().scores, activeAssessment().color);
+      });
+    });
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  //  TEMA (CLARO / ESCURO)
+  // ═══════════════════════════════════════════════════════════
+  function getStoredTheme() {
+    const saved = localStorage.getItem("vbmapp_theme");
+    if (saved === "dark" || saved === "light") return saved;
+    if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+      return "dark";
+    }
+    return "light";
+  }
+
+  function applyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem("vbmapp_theme", theme);
+    const icon = $("#themeIcon");
+    if (icon) {
+      icon.textContent = theme === "dark" ? "☀️" : "🌙";
+    }
+    const btn = $("#themeToggleBtn");
+    if (btn) {
+      btn.title = theme === "dark" ? "Mudar para Modo Claro" : "Mudar para Modo Escuro";
+    }
+    if (typeof ChartModule !== "undefined") {
+      ChartModule.update(activeAssessment().scores, activeAssessment().color);
+    }
+  }
+
+  function bindThemeToggle() {
+    const btn = $("#themeToggleBtn");
+    if (btn) {
+      btn.addEventListener("click", () => {
+        const current = document.documentElement.getAttribute("data-theme") || getStoredTheme();
+        const next = current === "dark" ? "light" : "dark";
+        applyTheme(next);
+      });
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  //  CSS UTILITY — Hidden class
+  // ═══════════════════════════════════════════════════════════
+  function injectUtilityCSS() {
+    const style = document.createElement("style");
+    style.textContent = `.hidden { display: none !important; }`;
+    document.head.appendChild(style);
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  //  INICIALIZAÇÃO
+  // ═══════════════════════════════════════════════════════════
+  function init() {
+    injectUtilityCSS();
+    loadState();
+
+    // Init Theme
+    const currentTheme = getStoredTheme();
+    applyTheme(currentTheme);
+    bindThemeToggle();
+
+    // Render
+    bindPatientEvents();
+    renderAccordion();
+    renderMatrix();
+    updateScoreCard();
+
+    // Bind events
+    bindAssessmentTabs();
+    bindMasterTabs();
+    bindModeToggle();
+    bindChartToggle();
+
+    // Apply saved UI state
+    if (state.uiMode !== "quick") {
+      switchMode(state.uiMode);
+    }
+
+    // Restore active tab
+    if (state.activeTab !== 0) {
+      $$(".master-tab").forEach(t => t.classList.toggle("active", parseInt(t.dataset.tab, 10) === state.activeTab));
+      $$(".tab-panel").forEach((p, i) => p.classList.toggle("active", i === state.activeTab));
+    }
+
+    // Restore assessment tab
+    refreshAssessmentUI();
+
+    // Init chart
+    const a = activeAssessment();
+    ChartModule.init(a.scores, a.color);
+
+    // Listen for dark mode system changes if no explicit user override
+    if (window.matchMedia) {
+      window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
+        if (!localStorage.getItem("vbmapp_theme")) {
+          applyTheme(e.matches ? "dark" : "light");
+        }
+      });
+    }
+  }
+
+  // Boot
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();

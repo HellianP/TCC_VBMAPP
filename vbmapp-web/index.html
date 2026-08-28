@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+  <meta name="description" content="VB-MAPP Nível 1 — Avaliação digital do protocolo Verbal Behavior Milestones Assessment and Placement Program. Registro, monitoramento longitudinal e visualização em tempo real.">
+  <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f1f5f9" media="(prefers-color-scheme: light)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>VB-MAPP Nível 1 — Avaliação Digital</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <!-- ═══════════════════ HEADER ═══════════════════ -->
+  <header id="app-header">
+    <div class="header-left">
+      <button id="themeToggleBtn" class="theme-toggle-btn" title="Alternar tema Claro / Escuro" aria-label="Alternar tema Claro / Escuro">
+        <span class="theme-icon" id="themeIcon">🌙</span>
+      </button>
+      <div class="header-logo">
+        <div>
+          <h1>VB-MAPP</h1>
+          <span class="subtitle">Nível 1 • 0–18 meses</span>
+        </div>
+      </div>
+    </div>
+    <div class="patient-info">
+      <input type="text" id="patientCode" placeholder="Código / Iniciais" maxlength="20" autocomplete="off">
+      <input type="date" id="birthDate" title="Data de Nascimento">
+      <span id="ageDisplay" class="age-badge">Idade: —</span>
+      <div class="save-indicator" id="saveIndicator">
+        <span class="save-dot"></span>
+        <span class="save-text">Salvo</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ═══════════════════ ASSESSMENT TABS ═══════════════════ -->
+  <nav id="assessment-bar">
+    <div class="assessment-tabs" id="assessmentTabs">
+      <button class="assessment-tab active" data-index="0">
+        <span class="color-dot" style="background:#FACC15"></span>
+        1ª Avaliação
+      </button>
+      <button class="assessment-tab" data-index="1">
+        <span class="color-dot" style="background:#38BDF8"></span>
+        2ª Avaliação
+      </button>
+      <button class="assessment-tab" data-index="2">
+        <span class="color-dot" style="background:#FB923C"></span>
+        3ª Avaliação
+      </button>
+      <button class="assessment-tab" data-index="3">
+        <span class="color-dot" style="background:#4ADE80"></span>
+        4ª Avaliação
+      </button>
+    </div>
+    <div class="assessment-meta" id="assessmentMeta">
+      <label>
+        Data
+        <input type="date" id="assessmentDate">
+      </label>
+      <label>
+        Aplicador(a)
+        <input type="text" id="evaluatorName" placeholder="Nome do(a) aplicador(a)" maxlength="60" autocomplete="off">
+      </label>
+      <label class="color-picker-wrap">
+        Cor
+        <input type="color" id="assessmentColor" value="#FACC15">
+      </label>
+    </div>
+  </nav>
+
+  <!-- ═══════════════════ MASTER TABS ═══════════════════ -->
+  <nav id="master-tabs">
+    <button class="master-tab active" data-tab="0">
+      <span class="tab-icon">📋</span> Avaliação Ativa
+    </button>
+    <button class="master-tab" data-tab="1">
+      <span class="tab-icon">📊</span> Visão Longitudinal
+    </button>
+    <button class="master-tab" data-tab="2">
+      <span class="tab-icon">📤</span> Exportar / Importar
+    </button>
+  </nav>
+
+  <!-- ═══════════════════ TAB CONTENT ═══════════════════ -->
+  <main id="tab-content">
+
+    <!-- ────── Aba 0: Avaliação Ativa (Split View) ────── -->
+    <section id="tab-assessment" class="tab-panel active">
+      <div class="split-view">
+
+        <!-- PAINEL ESQUERDO: Preenchimento -->
+        <div class="panel-left" id="panelLeft">
+          <div class="mode-toggle">
+            <button class="mode-btn active" id="modeQuick" data-mode="quick">⚡ Pontuação Rápida</button>
+            <button class="mode-btn" id="modeGuided" data-mode="guided">📖 Checklist Guiado</button>
+          </div>
+          <div id="domains-accordion">
+            <!-- Gerado dinamicamente por app.js -->
+          </div>
+        </div>
+
+        <!-- PAINEL DIREITO: Monitor -->
+        <div class="panel-right" id="panelRight">
+
+          <!-- Matriz VB-MAPP -->
+          <div class="matrix-container">
+            <div class="matrix-title">Matriz VB-MAPP — Nível 1</div>
+            <div id="vbmapp-grid">
+              <!-- Gerado dinamicamente por app.js -->
+            </div>
+          </div>
+
+          <!-- Gráfico -->
+          <div class="chart-container">
+            <div class="chart-header">
+              <div class="chart-title">Escore por Domínio</div>
+              <div class="chart-toggle">
+                <button class="chart-toggle-btn active" id="chartRadarBtn" data-type="radar">Radar</button>
+                <button class="chart-toggle-btn" id="chartBarBtn" data-type="bar">Barras</button>
+              </div>
+            </div>
+            <div class="chart-canvas-wrap">
+              <canvas id="vbmappChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Score Card -->
+          <div id="score-card">
+            <div class="score-card-left">
+              <span class="score-card-label">Escore Total</span>
+              <span class="score-card-sublabel">Avaliação Ativa</span>
+            </div>
+            <div class="score-card-value">
+              <span id="totalScore">0.0</span>
+              <span class="score-max">/ 45.0</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ────── Aba 1: Visão Longitudinal ────── -->
+    <section id="tab-longitudinal" class="tab-panel">
+      <div class="longitudinal-placeholder">
+        <span class="placeholder-icon">📊</span>
+        <p><strong>Visão Longitudinal</strong></p>
+        <p>Comparativo das 4 avaliações com matriz completa e gráficos evolutivos. Disponível na Fase 2.</p>
+      </div>
+    </section>
+
+    <!-- ────── Aba 2: Exportar / Importar ────── -->
+    <section id="tab-export" class="tab-panel">
+      <div class="longitudinal-placeholder">
+        <span class="placeholder-icon">📤</span>
+        <p><strong>Exportar / Importar</strong></p>
+        <p>Exportação para Excel (.xlsx) e geração de relatório PDF. Disponível na Fase 2.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ═══════════════════ SCRIPTS ═══════════════════ -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="js/vbmappData.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/app.js"></script>
+
+</body>
+</html>
