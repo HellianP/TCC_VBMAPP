@@ -110,7 +110,19 @@
 
           <!-- Matriz VB-MAPP -->
           <div class="matrix-container">
-            <div class="matrix-title">Matriz VB-MAPP — Nível 1</div>
+            <div class="matrix-header-row">
+              <div class="matrix-title">Matriz VB-MAPP — Nível 1</div>
+              <div class="matrix-mode-toggle">
+                <label class="mode-radio" title="Modo Consolidado Recente: a célula assume a cor da avaliação mais recente">
+                  <input type="radio" name="matrixMode" value="recent" checked>
+                  <span class="mode-radio-label">Recente</span>
+                </label>
+                <label class="mode-radio" title="Modo Protocolo Oficial: divide a célula na diagonal quando houver evolução de 0.5 → 1.0 entre avaliações">
+                  <input type="radio" name="matrixMode" value="protocol">
+                  <span class="mode-radio-label">Protocolo</span>
+                </label>
+              </div>
+            </div>
             <div id="vbmapp-grid">
               <!-- Gerado dinamicamente por app.js -->
             </div>
@@ -148,29 +160,301 @@
 
     <!-- ────── Aba 1: Visão Longitudinal ────── -->
     <section id="tab-longitudinal" class="tab-panel">
-      <div class="longitudinal-placeholder">
-        <span class="placeholder-icon">📊</span>
-        <p><strong>Visão Longitudinal</strong></p>
-        <p>Comparativo das 4 avaliações com matriz completa e gráficos evolutivos. Em breve.</p>
+      <div class="long-panel">
+
+        <!-- Barra de Controles e Filtros -->
+        <div class="long-filter-bar">
+          <div class="long-filter-header">
+            <span class="long-filter-icon">📈</span>
+            <div>
+              <h2 class="long-filter-title">Painel de Acompanhamento Longitudinal (1ª a 4ª Avaliação)</h2>
+              <p class="long-filter-desc">Compare o progresso global, a expansão de marcos e a evolução por domínio.</p>
+            </div>
+          </div>
+
+          <div class="long-filter-controls">
+            <!-- Filtro de Avaliações Visíveis -->
+            <div class="long-eval-filters">
+              <span class="filter-label">Filtrar:</span>
+              <label class="eval-filter-label" title="Exibir/Ocultar 1ª Avaliação">
+                <input type="checkbox" id="filter-eval-1" checked class="eval-filter" data-eval="0">
+                <span class="eval-filter-dot" style="background: #FACC15;"></span>
+                <span>1ª Avaliação</span>
+              </label>
+              <label class="eval-filter-label" title="Exibir/Ocultar 2ª Avaliação">
+                <input type="checkbox" id="filter-eval-2" checked class="eval-filter" data-eval="1">
+                <span class="eval-filter-dot" style="background: #38BDF8;"></span>
+                <span>2ª Avaliação</span>
+              </label>
+              <label class="eval-filter-label" title="Exibir/Ocultar 3ª Avaliação">
+                <input type="checkbox" id="filter-eval-3" checked class="eval-filter" data-eval="2">
+                <span class="eval-filter-dot" style="background: #FB923C;"></span>
+                <span>3ª Avaliação</span>
+              </label>
+              <label class="eval-filter-label" title="Exibir/Ocultar 4ª Avaliação">
+                <input type="checkbox" id="filter-eval-4" checked class="eval-filter" data-eval="3">
+                <span class="eval-filter-dot" style="background: #4ADE80;"></span>
+                <span>4ª Avaliação</span>
+              </label>
+            </div>
+
+            <!-- Alternador do Modo Visual da Matriz -->
+            <div class="long-mode-toggle">
+              <button id="btn-mode-diagonal" class="long-mode-btn active" title="Divide a célula na diagonal quando há evolução 0.5 → 1.0">Modo Oficial (Diagonal)</button>
+              <button id="btn-mode-recent" class="long-mode-btn" title="Célula assume 100% da cor da avaliação mais recente">Modo Recente (Integral)</button>
+            </div>
+
+            <!-- Botão de Exportação do Relatório Longitudinal -->
+            <button id="btnExportLongitudinalPdf" class="long-pdf-btn" title="Gerar Relatório Clínico Longitudinal em PDF">
+              <span>📄</span> Exportar PDF Longitudinal
+            </button>
+          </div>
+        </div>
+
+        <!-- Cards de Resumo e Métricas Delta de Crescimento -->
+        <div id="longitudinal-summary-cards" class="long-summary-grid">
+          <!-- Renderizado dinamicamente por longitudinal.js -->
+        </div>
+
+        <!-- Seção 1: Matriz Oficial Consolidada 4x -->
+        <div class="long-section long-matrix-section">
+          <div class="long-section-header">
+            <div>
+              <h3 class="long-section-title">Matriz de Marcos VB-MAPP — Nível 1 (Consolidada 4x)</h3>
+              <p class="long-section-subtitle">Mapeamento histórico de aquisição nos 9 domínios (1M a 5M).</p>
+            </div>
+            <div id="longitudinal-matrix-legend" class="long-matrix-legend">
+              <!-- Legenda dinâmica gerada por longitudinal.js -->
+            </div>
+          </div>
+
+          <div class="long-matrix-wrap">
+            <div id="longitudinal-matrix-grid">
+              <!-- Renderizado dinamicamente por longitudinal.js -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Seção 2: Gráficos Comparativos Multidimensionais -->
+        <div class="long-charts-grid">
+          <!-- Gráfico de Radar: Equilíbrio de Repertório -->
+          <div class="long-chart-card">
+            <div class="long-chart-header">
+              <h3 class="long-chart-title">Radar de Domínios (Equilíbrio de Repertório)</h3>
+              <p class="long-chart-subtitle">Expansão da área comportamental nos 9 domínios.</p>
+            </div>
+            <div class="long-canvas-wrap radar-wrap">
+              <canvas id="chart-longitudinal-radar"></canvas>
+            </div>
+          </div>
+
+          <!-- Gráfico de Barras Agrupadas: Domínio a Domínio -->
+          <div class="long-chart-card">
+            <div class="long-chart-header">
+              <h3 class="long-chart-title">Evolução por Domínio (Escore de 0 a 5)</h3>
+              <p class="long-chart-subtitle">Comparativo direto do desempenho em cada domínio.</p>
+            </div>
+            <div class="long-canvas-wrap bars-wrap">
+              <canvas id="chart-longitudinal-bars"></canvas>
+            </div>
+          </div>
+
+          <!-- Gráfico de Linha: Curva de Aquisição Temporal -->
+          <div class="long-chart-card long-chart-full">
+            <div class="long-chart-header">
+              <h3 class="long-chart-title">Curva de Aprendizagem Acumulada (0 a 45 Pontos)</h3>
+              <p class="long-chart-subtitle">Trajetória temporal do escore global ao longo das avaliações.</p>
+            </div>
+            <div class="long-canvas-wrap timeline-wrap">
+              <canvas id="chart-longitudinal-timeline"></canvas>
+            </div>
+          </div>
+        </div>
+
       </div>
     </section>
 
     <!-- ────── Aba 2: Exportar / Importar ────── -->
     <section id="tab-export" class="tab-panel">
-      <div class="longitudinal-placeholder">
-        <span class="placeholder-icon">📤</span>
-        <p><strong>Exportar / Importar</strong></p>
-        <p>Exportação para Excel (.xlsx) e geração de relatório PDF. Em breve.</p>
+      <div class="export-panel">
+
+        <!-- ── Título ── -->
+        <div class="export-hero">
+          <span class="export-hero-icon">📦</span>
+          <div>
+            <h2 class="export-hero-title">Central de Exportação & Importação</h2>
+            <p class="export-hero-desc">Gere planilhas Excel, relatórios clínicos em PDF ou importe dados de avaliações anteriores.</p>
+          </div>
+        </div>
+
+        <div class="export-grid">
+
+          <!-- ── CARD: Seleção de Abas ── -->
+          <div class="export-card">
+            <div class="export-card-header">
+              <span class="export-card-icon">📑</span>
+              <h3>Abas do Excel</h3>
+            </div>
+            <p class="export-card-desc">Selecione quais abas incluir na exportação:</p>
+            <div class="export-checkbox-group">
+              <label class="export-checkbox">
+                <input type="checkbox" id="chkVisualGrid" checked>
+                <span class="checkbox-custom"></span>
+                <span>Aba Geral — Grade Visual Colorida</span>
+              </label>
+              <label class="export-checkbox">
+                <input type="checkbox" id="chkConsolidated" checked>
+                <span class="checkbox-custom"></span>
+                <span>Aba Geral — Tabela de Dados Consolidados</span>
+              </label>
+              <label class="export-checkbox">
+                <input type="checkbox" id="chkEval1" checked>
+                <span class="checkbox-custom"></span>
+                <span><span class="cb-dot" style="background:#FACC15"></span> 1ª Avaliação</span>
+              </label>
+              <label class="export-checkbox">
+                <input type="checkbox" id="chkEval2" checked>
+                <span class="checkbox-custom"></span>
+                <span><span class="cb-dot" style="background:#38BDF8"></span> 2ª Avaliação</span>
+              </label>
+              <label class="export-checkbox">
+                <input type="checkbox" id="chkEval3" checked>
+                <span class="checkbox-custom"></span>
+                <span><span class="cb-dot" style="background:#FB923C"></span> 3ª Avaliação</span>
+              </label>
+              <label class="export-checkbox">
+                <input type="checkbox" id="chkEval4" checked>
+                <span class="checkbox-custom"></span>
+                <span><span class="cb-dot" style="background:#4ADE80"></span> 4ª Avaliação</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- ── CARD: Segurança ── -->
+          <div class="export-card">
+            <div class="export-card-header">
+              <span class="export-card-icon">🔐</span>
+              <h3>Configurações de Segurança</h3>
+            </div>
+            <p class="export-card-desc">Defina senhas opcionais para proteger os arquivos gerados:</p>
+            <div class="export-password-group">
+              <label class="export-password-label">
+                <span>Senha do PDF</span>
+                <div class="password-input-wrap">
+                  <input type="password" id="pdfPassword" placeholder="Opcional" maxlength="32" autocomplete="new-password">
+                  <button type="button" class="password-toggle-btn" data-target="pdfPassword" title="Mostrar/ocultar senha">👁️</button>
+                </div>
+              </label>
+              <label class="export-password-label">
+                <span>Senha do Excel</span>
+                <div class="password-input-wrap">
+                  <input type="password" id="excelPassword" placeholder="Opcional" maxlength="32" autocomplete="new-password">
+                  <button type="button" class="password-toggle-btn" data-target="excelPassword" title="Mostrar/ocultar senha">👁️</button>
+                </div>
+              </label>
+            </div>
+            <div class="security-note">
+              <span>🛡️</span>
+              <span>Os arquivos são gerados localmente no seu navegador. Nenhum dado é enviado para servidores externos.</span>
+            </div>
+          </div>
+
+          <!-- ── CARD: Ações ── -->
+          <div class="export-card export-card-actions">
+            <div class="export-card-header">
+              <span class="export-card-icon">⚡</span>
+              <h3>Ações</h3>
+            </div>
+            <div class="export-actions">
+              <button class="export-action-btn btn-excel" id="btnExportExcel">
+                <span class="action-btn-icon">📊</span>
+                <div>
+                  <span class="action-btn-title">Exportar Planilha Excel</span>
+                  <span class="action-btn-desc">.xlsx com abas selecionadas</span>
+                </div>
+              </button>
+              <button class="export-action-btn btn-import" id="btnImportExcel">
+                <span class="action-btn-icon">📥</span>
+                <div>
+                  <span class="action-btn-title">Importar Planilha VB-MAPP</span>
+                  <span class="action-btn-desc">Carregar .xlsx existente</span>
+                </div>
+              </button>
+              <input type="file" id="importFileInput" accept=".xlsx" style="display:none">
+              <button class="export-action-btn btn-pdf" id="btnExportPdf">
+                <span class="action-btn-icon">📄</span>
+                <div>
+                  <span class="action-btn-title">Gerar Relatório Clínico em PDF</span>
+                  <span class="action-btn-desc">Avaliação ativa com gráficos e análise descritiva</span>
+                </div>
+              </button>
+              <button class="export-action-btn btn-long-pdf" id="btnExportLongitudinalPdfCentral">
+                <span class="action-btn-icon">📈</span>
+                <div>
+                  <span class="action-btn-title">Gerar Relatório Longitudinal em PDF</span>
+                  <span class="action-btn-desc">Evolução temporal com 3 gráficos e deltas das 4 avaliações</span>
+                </div>
+              </button>
+            </div>
+          </div>
+
+        </div>
       </div>
     </section>
 
   </main>
 
+  <!-- ═══════════════════ MODAL LGPD ═══════════════════ -->
+  <div class="modal-overlay" id="lgpdModal" role="dialog" aria-modal="true" aria-labelledby="lgpdTitle">
+    <div class="modal-content">
+      <div class="modal-header">
+        <span class="modal-icon">🛡️</span>
+        <h2 id="lgpdTitle">Aviso de Proteção de Dados e Boas Práticas (LGPD)</h2>
+      </div>
+      <div class="modal-body">
+        <div class="modal-section">
+          <h3>📋 Sobre o arquivo gerado</h3>
+          <p>Os dados exportados contêm informações clínicas que devem ser tratadas como <strong>dados sensíveis</strong> conforme a Lei Geral de Proteção de Dados (Lei nº 13.709/2018 — LGPD).</p>
+        </div>
+        <div class="modal-section">
+          <h3>🔒 Boas práticas de segurança</h3>
+          <ul>
+            <li>Armazene o arquivo em <strong>local criptografado</strong> (pasta protegida, drive seguro).</li>
+            <li>Utilize a opção de <strong>senha de proteção</strong> disponível nesta aplicação.</li>
+            <li>Evite compartilhar o arquivo por canais <strong>não seguros</strong> (e-mail sem criptografia, mensageiros públicos).</li>
+            <li>Mantenha backups seguros e elimine cópias desnecessárias.</li>
+          </ul>
+        </div>
+        <div class="modal-section">
+          <h3>⚖️ Termo de Isenção de Responsabilidade</h3>
+          <p>Esta aplicação processa todos os dados <strong>exclusivamente no navegador do usuário (client-side)</strong> e não transmite informações para servidores externos.</p>
+          <p>O desenvolvedor e a aplicação <strong>não se responsabilizam</strong> pelo extravio, compartilhamento indevido, acesso não autorizado ou uso inadequado dos arquivos exportados após o download.</p>
+          <p>A responsabilidade pela guarda, armazenamento seguro e uso ético dos dados é <strong>integralmente do profissional usuário</strong>.</p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="modal-cancel-btn" id="lgpdCancelBtn">Cancelar</button>
+        <button class="modal-confirm-btn" id="lgpdConfirmBtn">
+          <span>✅</span> Estou ciente e desejo baixar o arquivo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════ TOAST CONTAINER ═══════════════════ -->
+  <div class="toast-container" id="toastContainer"></div>
+
   <!-- ═══════════════════ SCRIPTS ═══════════════════ -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
   <script src="js/vbmappData.js"></script>
   <script src="js/charts.js"></script>
+  <script src="js/excelExport.js"></script>
+  <script src="js/reportPdf.js"></script>
+  <script src="js/longitudinal.js"></script>
   <script src="js/app.js"></script>
 
 </body>
 </html>
+

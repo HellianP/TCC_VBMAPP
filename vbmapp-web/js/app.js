@@ -27,7 +27,8 @@
         notes: {}    // { milestone_id: "text" }
       })),
       uiMode: "quick",  // "quick" | "guided"
-      activeTab: 0       // 0=Avaliação, 1=Longitudinal, 2=Exportar
+      activeTab: 0,      // 0=Avaliação, 1=Longitudinal, 2=Exportar
+      matrixMode: "recent"  // "recent" | "protocol"
     };
   }
 
@@ -496,6 +497,17 @@
     cell.style.background = "";
     cell.style.backgroundColor = "";
 
+    if (state.matrixMode === "protocol") {
+      // Protocol mode: show diagonal gradient when there's evolution 0.5→1.0 across evaluations
+      const protocolStyle = getProtocolCellStyle(milestoneId);
+      if (protocolStyle) {
+        cell.classList.add(protocolStyle.cssClass);
+        cell.style.background = protocolStyle.background;
+        return;
+      }
+    }
+
+    // Recent mode (default): use color from active assessment
     if (score === 1) {
       cell.classList.add("scored-full");
       cell.style.backgroundColor = color;
@@ -505,6 +517,54 @@
     } else if (score === 0) {
       cell.classList.add("scored-zero");
     }
+  }
+
+  /**
+   * Protocol mode: examines all evaluations chronologically.
+   * If a milestone evolved from 0.5 in one eval to 1.0 in a later eval,
+   * show diagonal gradient (old color 50% / new color 50%).
+   * Otherwise, show the latest scored evaluation's color.
+   */
+  function getProtocolCellStyle(milestoneId) {
+    let lastScoredIndex = -1;
+    let lastScore = null;
+    let lastColor = null;
+    let prevHalfIndex = -1;
+    let prevHalfColor = null;
+
+    for (let i = 0; i < state.assessments.length; i++) {
+      const s = state.assessments[i].scores[milestoneId];
+      if (s !== undefined && s !== null) {
+        if (s === 0.5) {
+          prevHalfIndex = i;
+          prevHalfColor = state.assessments[i].color;
+        }
+        if (s === 1 && prevHalfIndex >= 0 && prevHalfIndex < i) {
+          // Evolution detected: 0.5 → 1.0
+          return {
+            cssClass: "scored-full",
+            background: `linear-gradient(135deg, ${prevHalfColor} 50%, ${state.assessments[i].color} 50%)`
+          };
+        }
+        lastScoredIndex = i;
+        lastScore = s;
+        lastColor = state.assessments[i].color;
+      }
+    }
+
+    if (lastScoredIndex < 0) return null;
+
+    if (lastScore === 1) {
+      return { cssClass: "scored-full", background: lastColor };
+    } else if (lastScore === 0.5) {
+      return {
+        cssClass: "scored-half",
+        background: `linear-gradient(135deg, ${lastColor} 50%, var(--bg-secondary) 50%)`
+      };
+    } else if (lastScore === 0) {
+      return { cssClass: "scored-zero", background: "" };
+    }
+    return null;
   }
 
   function updateMatrix() {
@@ -553,12 +613,21 @@
   // ═══════════════════════════════════════════════════════════
   //  EVENTOS — Cabeçalho do Paciente
   // ═══════════════════════════════════════════════════════════
+  function updatePatientInputs() {
+    const codeInput = $("#patientCode");
+    const birthInput = $("#birthDate");
+    if (codeInput) codeInput.value = state.patient.code || "";
+    if (birthInput) birthInput.value = state.patient.birthDate || "";
+    updateAgeDisplay();
+  }
+
   function bindPatientEvents() {
     const codeInput = $("#patientCode");
     const birthInput = $("#birthDate");
 
+    updatePatientInputs();
+
     if (codeInput) {
-      codeInput.value = state.patient.code;
       codeInput.addEventListener("input", () => {
         state.patient.code = codeInput.value;
         debounceSave();
@@ -566,8 +635,6 @@
     }
 
     if (birthInput) {
-      birthInput.value = state.patient.birthDate;
-      updateAgeDisplay();
       birthInput.addEventListener("change", () => {
         state.patient.birthDate = birthInput.value;
         updateAgeDisplay();
@@ -666,6 +733,11 @@
 
         $$(".master-tab").forEach(t => t.classList.toggle("active", parseInt(t.dataset.tab, 10) === tabIndex));
         $$(".tab-panel").forEach((p, i) => p.classList.toggle("active", i === tabIndex));
+
+        // Se alternou para a Aba 1 (Visão Longitudinal), atualiza os dados
+        if (tabIndex === 1 && typeof LongitudinalModule !== "undefined") {
+          LongitudinalModule.update(state);
+        }
 
         debounceSave();
       });
@@ -771,6 +843,279 @@
   }
 
   // ═══════════════════════════════════════════════════════════
+  //  TOAST NOTIFICATIONS
+  // ═══════════════════════════════════════════════════════════
+  function showToast(message, type = "success", duration = 4000) {
+    const container = $("#toastContainer");
+    if (!container) return;
+
+    const icons = {
+      success: "✅",
+      error: "❌",
+      info: "ℹ️",
+      warning: "⚠️"
+    };
+
+    const toast = document.createElement("div");
+    toast.className = `toast toast-${type}`;
+    toast.innerHTML = `
+      <span class="toast-icon">${icons[type] || "ℹ️"}</span>
+      <span>${message}</span>
+    `;
+    container.appendChild(toast);
+
+    setTimeout(() => {
+      toast.classList.add("toast-exit");
+      setTimeout(() => toast.remove(), 350);
+    }, duration);
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  //  LGPD MODAL
+  // ═══════════════════════════════════════════════════════════
+  let pendingExportAction = null;
+
+  function showLgpdModal(actionCallback) {
+    console.log("[VB-MAPP] showLgpdModal acionado.");
+    pendingExportAction = actionCallback;
+    const modal = $("#lgpdModal");
+    if (modal) {
+      modal.style.display = "flex";
+      modal.classList.add("visible");
+      // Focus trap
+      const confirmBtn = $("#lgpdConfirmBtn");
+      if (confirmBtn) confirmBtn.focus();
+    } else {
+      console.warn("[VB-MAPP] Modal LGPD não encontrado no DOM. Executando ação diretamente.");
+      actionCallback();
+    }
+  }
+
+  function hideLgpdModal() {
+    const modal = $("#lgpdModal");
+    if (modal) {
+      modal.classList.remove("visible");
+      modal.style.display = "none";
+    }
+    pendingExportAction = null;
+  }
+
+  function bindLgpdModal() {
+    const cancelBtn = $("#lgpdCancelBtn");
+    const confirmBtn = $("#lgpdConfirmBtn");
+    const modal = $("#lgpdModal");
+
+    if (cancelBtn) {
+      cancelBtn.addEventListener("click", hideLgpdModal);
+    }
+    if (confirmBtn) {
+      confirmBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        console.log("[VB-MAPP] Confirmação do modal LGPD clicada.");
+        const action = pendingExportAction;
+        hideLgpdModal();
+        if (action) {
+          action();
+        }
+      });
+    }
+    // Close on overlay click
+    if (modal) {
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) hideLgpdModal();
+      });
+    }
+    // Close on Escape
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && modal && modal.classList.contains("visible")) {
+        hideLgpdModal();
+      }
+    });
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  //  EXPORT / IMPORT BINDINGS
+  // ═══════════════════════════════════════════════════════════
+  function bindExportImportEvents() {
+    console.log("[VB-MAPP] Vinculando eventos de exportação e importação...");
+
+    // ── Password toggle ──
+    $$(".password-toggle-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const targetId = btn.dataset.target;
+        const input = $("#" + targetId);
+        if (input) {
+          const isPassword = input.type === "password";
+          input.type = isPassword ? "text" : "password";
+          btn.textContent = isPassword ? "🙈" : "👁️";
+        }
+      });
+    });
+
+    // ── Export Excel ──
+    const btnExcel = $("#btnExportExcel");
+    if (btnExcel) {
+      btnExcel.addEventListener("click", (e) => {
+        e.preventDefault();
+        console.log("[VB-MAPP] Clique em 'Exportar Planilha Excel'");
+        showLgpdModal(async () => {
+          try {
+            showToast("Gerando planilha Excel…", "info", 2000);
+            const options = {
+              includeVisualGrid: $("#chkVisualGrid")?.checked ?? true,
+              includeConsolidated: $("#chkConsolidated")?.checked ?? true,
+              includeEval: [
+                $("#chkEval1")?.checked ?? true,
+                $("#chkEval2")?.checked ?? true,
+                $("#chkEval3")?.checked ?? true,
+                $("#chkEval4")?.checked ?? true
+              ],
+              password: $("#excelPassword")?.value || ""
+            };
+            if (typeof ExcelJS === "undefined") {
+              throw new Error("Biblioteca ExcelJS não carregou. Verifique sua conexão à internet.");
+            }
+            const filename = await ExcelModule.exportToExcel(state, options);
+            showToast(`Planilha exportada com sucesso: ${filename}`, "success");
+          } catch (err) {
+            console.error("Erro na exportação Excel:", err);
+            showToast("Erro ao exportar: " + (err.message || "Falha desconhecida"), "error", 6000);
+          }
+        });
+      });
+    }
+
+    // ── Import Excel ──
+    const btnImport = $("#btnImportExcel");
+    const fileInput = $("#importFileInput");
+    if (btnImport && fileInput) {
+      btnImport.addEventListener("click", (e) => {
+        e.preventDefault();
+        console.log("[VB-MAPP] Clique em 'Importar Planilha VB-MAPP'");
+        fileInput.click();
+      });
+
+      fileInput.addEventListener("change", async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        try {
+          showToast("Importando dados…", "info", 2000);
+          const result = await ExcelModule.importFromExcel(file);
+
+          // 1. Sobrescrever dados do paciente
+          state.patient.code = result.patient.code || "";
+          state.patient.birthDate = result.patient.birthDate || "";
+
+          // 2. Sobrescrever integralmente as 4 avaliações (limpa dados anteriores)
+          for (let i = 0; i < 4; i++) {
+            const imported = result.assessments[i];
+            state.assessments[i] = {
+              date: imported?.date || "",
+              evaluator: imported?.evaluator || "",
+              color: state.assessments[i]?.color || DEFAULT_COLORS[i],
+              scores: imported ? { ...imported.scores } : {},
+              notes: imported ? { ...imported.notes } : {}
+            };
+          }
+
+          // 3. Persistir e atualizar toda a interface
+          saveState();
+          updatePatientInputs();
+          refreshAssessmentUI();
+
+          if (typeof LongitudinalModule !== "undefined") {
+            LongitudinalModule.update(state);
+          }
+
+          showToast(`Planilha importada com sucesso! Dados anteriores substituídos (${result.importedCount} avaliações sincronizadas).`, "success", 5000);
+        } catch (err) {
+          console.error("Erro na importação:", err);
+          showToast("Erro ao importar arquivo. Verifique se é um arquivo .xlsx válido do VB-MAPP.", "error", 5000);
+        }
+
+        // Reset file input
+        fileInput.value = "";
+      });
+    }
+
+    // ── Export PDF ──
+    const btnPdf = $("#btnExportPdf");
+    if (btnPdf) {
+      btnPdf.addEventListener("click", (e) => {
+        e.preventDefault();
+        console.log("[VB-MAPP] Clique em 'Gerar Relatório PDF'");
+        showLgpdModal(async () => {
+          try {
+            showToast("Gerando relatório PDF…", "info", 2000);
+            const password = $("#pdfPassword")?.value || "";
+            const filename = ReportPdfModule.generatePdfReport(state, {
+              evalIndex: state.activeAssessment,
+              password: password
+            });
+            showToast(`Relatório PDF gerado: ${filename}`, "success");
+          } catch (err) {
+            console.error("Erro na geração do PDF:", err);
+            showToast("Erro ao gerar PDF: " + (err.message || "Falha desconhecida"), "error", 6000);
+          }
+        });
+      });
+    }
+
+    // ── Export Longitudinal PDF ──
+    function triggerExportLongitudinalPdf() {
+      showLgpdModal(async () => {
+        try {
+          if (typeof LongitudinalModule !== "undefined") {
+            LongitudinalModule.update(state);
+          }
+          showToast("Gerando relatório longitudinal em PDF…", "info", 2000);
+          const password = $("#pdfPassword")?.value || "";
+          const filename = ReportPdfModule.generateLongitudinalPdfReport(state, { password });
+          showToast(`Relatório longitudinal gerado: ${filename}`, "success");
+        } catch (err) {
+          console.error("Erro na geração do PDF longitudinal:", err);
+          showToast("Erro ao gerar PDF longitudinal: " + (err.message || "Falha desconhecida"), "error", 6000);
+        }
+      });
+    }
+
+    const btnLongPdfBar = $("#btnExportLongitudinalPdf");
+    if (btnLongPdfBar) {
+      btnLongPdfBar.addEventListener("click", (e) => {
+        e.preventDefault();
+        triggerExportLongitudinalPdf();
+      });
+    }
+
+    const btnLongPdfCentral = $("#btnExportLongitudinalPdfCentral");
+    if (btnLongPdfCentral) {
+      btnLongPdfCentral.addEventListener("click", (e) => {
+        e.preventDefault();
+        triggerExportLongitudinalPdf();
+      });
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  //  MATRIX MODE TOGGLE
+  // ═══════════════════════════════════════════════════════════
+  function bindMatrixModeToggle() {
+    const radios = document.querySelectorAll('input[name="matrixMode"]');
+    radios.forEach(radio => {
+      // Restore saved state
+      if (radio.value === state.matrixMode) {
+        radio.checked = true;
+      }
+      radio.addEventListener("change", () => {
+        state.matrixMode = radio.value;
+        debounceSave();
+        updateMatrix();
+      });
+    });
+  }
+
+  // ═══════════════════════════════════════════════════════════
   //  INICIALIZAÇÃO
   // ═══════════════════════════════════════════════════════════
   function init() {
@@ -793,6 +1138,9 @@
     bindMasterTabs();
     bindModeToggle();
     bindChartToggle();
+    bindMatrixModeToggle();
+    bindLgpdModal();
+    bindExportImportEvents();
 
     // Apply saved UI state
     if (state.uiMode !== "quick") {
@@ -803,6 +1151,9 @@
     if (state.activeTab !== 0) {
       $$(".master-tab").forEach(t => t.classList.toggle("active", parseInt(t.dataset.tab, 10) === state.activeTab));
       $$(".tab-panel").forEach((p, i) => p.classList.toggle("active", i === state.activeTab));
+      if (state.activeTab === 1 && typeof LongitudinalModule !== "undefined") {
+        LongitudinalModule.update(state);
+      }
     }
 
     // Restore assessment tab
