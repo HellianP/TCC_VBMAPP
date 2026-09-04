@@ -3187,4 +3187,299 @@ body {
   }
 }
 
+/* ══════════════════════════════════════════════════════════════
+   TOUR / GUIA INTERATIVO
+   ══════════════════════════════════════════════════════════════ */
+
+/* ── Overlay ── */
+.tour-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+
+.tour-overlay.tour-overlay-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.tour-svg {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+
+#tour-hole {
+  transition: x 0.4s cubic-bezier(.4,0,.2,1),
+              y 0.4s cubic-bezier(.4,0,.2,1),
+              width 0.4s cubic-bezier(.4,0,.2,1),
+              height 0.4s cubic-bezier(.4,0,.2,1);
+}
+
+/* ── Tooltip ── */
+.tour-tooltip {
+  position: fixed;
+  z-index: 9999;
+  width: min(380px, calc(100vw - 24px));
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 25px 50px -12px rgba(0,0,0,.25),
+              0 0 0 1px rgba(99,102,241,.1);
+  padding: 0;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px) scale(0.97);
+  transition: opacity 0.3s ease, transform 0.3s cubic-bezier(.4,0,.2,1);
+  overflow: hidden;
+}
+
+.tour-tooltip.tour-tooltip-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+.tour-tooltip-enter {
+  animation: tourPulse 0.35s ease;
+}
+
+@keyframes tourPulse {
+  0%   { transform: translateY(6px) scale(0.96); opacity: 0.5; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+/* ── Tooltip Header ── */
+.tour-tooltip-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  background: linear-gradient(135deg, var(--accent-primary), #8b5cf6);
+  color: white;
+}
+
+.tour-step-badge {
+  font-size: var(--font-xs);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  background: rgba(255,255,255,.2);
+  padding: 2px 10px;
+  border-radius: var(--radius-full);
+  backdrop-filter: blur(4px);
+}
+
+.tour-close-btn {
+  background: rgba(255,255,255,.15);
+  border: none;
+  color: white;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  font-size: 1.1rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s;
+  line-height: 1;
+}
+
+.tour-close-btn:hover {
+  background: rgba(255,255,255,.3);
+}
+
+/* ── Tooltip Body ── */
+.tour-tooltip-title {
+  font-size: var(--font-md);
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0;
+  padding: var(--space-4) var(--space-4) var(--space-2);
+}
+
+.tour-tooltip-text {
+  font-size: var(--font-sm);
+  color: var(--text-secondary);
+  line-height: 1.65;
+  margin: 0;
+  padding: 0 var(--space-4) var(--space-3);
+}
+
+.tour-tooltip-text strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+/* ── Tooltip Footer ── */
+.tour-tooltip-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--border-color);
+  background: var(--bg-tertiary);
+  gap: var(--space-3);
+}
+
+/* ── Progress Dots ── */
+.tour-progress {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.tour-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--border-color);
+  transition: all 0.3s ease;
+}
+
+.tour-dot.done {
+  background: var(--accent-primary);
+  opacity: 0.45;
+}
+
+.tour-dot.active {
+  background: var(--accent-primary);
+  width: 20px;
+  border-radius: 4px;
+  opacity: 1;
+}
+
+/* ── Nav Buttons ── */
+.tour-nav {
+  display: flex;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.tour-nav-btn {
+  font-family: var(--font-family);
+  font-size: var(--font-xs);
+  font-weight: 600;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.tour-prev-btn {
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+}
+
+.tour-prev-btn:hover {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+.tour-next-btn {
+  background: var(--accent-primary);
+  color: white;
+  box-shadow: 0 2px 8px rgba(99,102,241,.3);
+}
+
+.tour-next-btn:hover {
+  background: var(--accent-primary-hover);
+  box-shadow: 0 4px 12px rgba(99,102,241,.4);
+  transform: translateY(-1px);
+}
+
+/* ── Guide Button (Header) ── */
+.tour-btn {
+  background: linear-gradient(135deg, rgba(99,102,241,.12), rgba(139,92,246,.12));
+  border: 1px solid rgba(99,102,241,.25);
+  color: var(--text-inverse);
+  font-family: var(--font-family);
+  font-size: var(--font-xs);
+  font-weight: 600;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  transition: all 0.25s ease;
+  white-space: nowrap;
+}
+
+.tour-btn:hover {
+  background: linear-gradient(135deg, rgba(99,102,241,.25), rgba(139,92,246,.25));
+  border-color: rgba(99,102,241,.5);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(99,102,241,.2);
+}
+
+.tour-btn .tour-btn-icon {
+  font-size: var(--font-base);
+  line-height: 1;
+}
+
+/* ── Body lock during tour ── */
+body.tour-active {
+  overflow: hidden;
+}
+
+/* ── Dark mode adjustments ── */
+[data-theme="dark"] .tour-tooltip {
+  box-shadow: 0 25px 50px -12px rgba(0,0,0,.5),
+              0 0 0 1px rgba(99,102,241,.2);
+}
+
+[data-theme="dark"] .tour-btn {
+  background: linear-gradient(135deg, rgba(99,102,241,.2), rgba(139,92,246,.2));
+  border-color: rgba(99,102,241,.35);
+}
+
+[data-theme="dark"] .tour-btn:hover {
+  background: linear-gradient(135deg, rgba(99,102,241,.35), rgba(139,92,246,.35));
+}
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+  .tour-tooltip {
+    width: calc(100vw - 16px);
+    max-width: 360px;
+  }
+
+  .tour-tooltip-footer {
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .tour-nav {
+    width: 100%;
+  }
+
+  .tour-nav-btn {
+    flex: 1;
+    text-align: center;
+    padding: var(--space-3);
+  }
+
+  .tour-btn span.tour-btn-label {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .tour-tooltip-title {
+    font-size: var(--font-sm);
+  }
+
+  .tour-tooltip-text {
+    font-size: var(--font-xs);
+  }
+}
 

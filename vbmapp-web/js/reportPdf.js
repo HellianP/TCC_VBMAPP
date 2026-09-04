@@ -75,42 +75,24 @@ const ReportPdfModule = (() => {
   }
 
   // ═══════════════════════════════════════════════════════════
-  //  PDF BUILDER
+  //  RENDERIZAÇÃO DE UMA AVALIAÇÃO INDIVIDUAL NO PDF
   // ═══════════════════════════════════════════════════════════
-  function generatePdfReport(state, options = {}) {
-    const { evalIndex = 0, password = "" } = options;
+  function renderSingleEvaluation(doc, state, evalIndex, isFirstEval) {
     const assess = state.assessments[evalIndex];
+    const evalLabels = ["1ª Avaliação", "2ª Avaliação", "3ª Avaliação", "4ª Avaliação"];
 
-    // Create jsPDF instance with optional encryption
-    const jsPDFClass = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
-    if (!jsPDFClass) {
-      throw new Error("Biblioteca jsPDF não carregada. Verifique sua conexão com a internet.");
+    // ── Página de separação para avaliações após a primeira ──
+    if (!isFirstEval) {
+      addFooterNote(doc);
+      doc.addPage();
     }
-
-    const pdfOptions = {
-      orientation: "portrait",
-      unit: "mm",
-      format: "a4"
-    };
-
-    if (password) {
-      pdfOptions.encryption = {
-        userPassword: password,
-        ownerPassword: password,
-        userPermissions: ["print"]
-      };
-    }
-
-    const doc = new jsPDFClass(pdfOptions);
 
     let y = MARGIN_TOP;
 
     // ── CABEÇALHO ──────────────────────────────────
-    // Header background
     doc.setFillColor(...COLOR_PRIMARY);
     doc.rect(0, 0, PAGE_WIDTH, 42, "F");
 
-    // Title
     doc.setFont("helvetica", "bold");
     doc.setFontSize(FONT_TITLE);
     doc.setTextColor(...COLOR_WHITE);
@@ -120,14 +102,11 @@ const ReportPdfModule = (() => {
     doc.setTextColor(...COLOR_LIGHT);
     doc.text("VB-MAPP — Nível 1 (0–18 meses)", PAGE_WIDTH / 2, 22, { align: "center" });
 
-    // Metadata line
     doc.setFontSize(FONT_SMALL);
     doc.setTextColor(200, 210, 225);
-    const evalLabels = ["1ª Avaliação", "2ª Avaliação", "3ª Avaliação", "4ª Avaliação"];
     const metaLine = `${evalLabels[evalIndex]} | Emitido em: ${formatDateTime()}`;
     doc.text(metaLine, PAGE_WIDTH / 2, 30, { align: "center" });
 
-    // Accent bar
     const accentColor = hexToRgb(assess.color);
     doc.setFillColor(...accentColor);
     doc.rect(0, 38, PAGE_WIDTH, 4, "F");
@@ -171,7 +150,6 @@ const ReportPdfModule = (() => {
       doc.setDrawColor(...COLOR_BORDER);
       doc.setLineWidth(0.3);
 
-      // Card 1: Radar (Área Comportamental)
       doc.roundedRect(MARGIN_LEFT, y, halfWidth, chartBoxHeight, 2, 2, "S");
       doc.setFont("helvetica", "bold");
       doc.setFontSize(FONT_TINY);
@@ -182,7 +160,6 @@ const ReportPdfModule = (() => {
         doc.addImage(radarImage, "PNG", MARGIN_LEFT + 2, y + 7, halfWidth - 4, chartBoxHeight - 9);
       }
 
-      // Card 2: Barras (Pontuação por Domínio 0-5)
       const xCol2 = MARGIN_LEFT + halfWidth + 6;
       doc.roundedRect(xCol2, y, halfWidth, chartBoxHeight, 2, 2, "S");
       doc.setFont("helvetica", "bold");
@@ -197,7 +174,6 @@ const ReportPdfModule = (() => {
       y += chartBoxHeight + 6;
     } catch (e) {
       console.warn("Erro ao gerar imagens dos gráficos para o PDF:", e);
-      // Fallback para o chartInstance ativo se falhar
       try {
         const chartInstance = ChartModule.getChartInstance();
         if (chartInstance) {
@@ -220,7 +196,6 @@ const ReportPdfModule = (() => {
     doc.text("Quadro Resumo de Pontuação", MARGIN_LEFT, y);
     y += 3;
 
-    // Table header
     doc.setFillColor(...COLOR_PRIMARY);
     doc.rect(MARGIN_LEFT, y, CONTENT_WIDTH, 7, "F");
     doc.setFont("helvetica", "bold");
@@ -236,7 +211,6 @@ const ReportPdfModule = (() => {
     });
     y += 7;
 
-    // Domain rows
     let globalTotal = 0;
     VB_MAPP_DOMAINS.forEach((domain, di) => {
       const isEven = di % 2 === 0;
@@ -253,7 +227,6 @@ const ReportPdfModule = (() => {
       doc.text(domain.name, rx, y + 4.5);
       rx += colWidths[0];
 
-      // Per-milestone scores
       doc.setFont("helvetica", "normal");
       doc.setTextColor(...COLOR_PRIMARY);
       let domainTotal = 0;
@@ -267,7 +240,6 @@ const ReportPdfModule = (() => {
         rx += colWidths[m];
       }
 
-      // Domain total
       globalTotal += domainTotal;
       doc.setFont("helvetica", "bold");
       doc.setTextColor(...COLOR_ACCENT);
@@ -276,7 +248,6 @@ const ReportPdfModule = (() => {
       y += 6.5;
     });
 
-    // Global total row
     doc.setFillColor(...COLOR_PRIMARY);
     doc.rect(MARGIN_LEFT, y, CONTENT_WIDTH, 7, "F");
     doc.setFont("helvetica", "bold");
@@ -295,26 +266,19 @@ const ReportPdfModule = (() => {
     VB_MAPP_LEVEL1.forEach(milestone => {
       const score = assess.scores[milestone.id];
       const domain = getDomainMeta(milestone.domain);
-      const entry = {
-        milestone,
-        domain,
-        score
-      };
+      const entry = { milestone, domain, score };
 
       if (score === 1) acquired.push(entry);
       else if (score === 0.5) emerging.push(entry);
       else unacquired.push(entry);
     });
 
-    // Acquired section
     y = checkPageBreak(doc, y, 20);
     y = renderSkillSection(doc, y, "Marcos Plenamente Adquiridos (1.0 pt)", acquired, "acquired", COLOR_SUCCESS);
 
-    // Emerging section
     y = checkPageBreak(doc, y, 20);
     y = renderSkillSection(doc, y, "Marcos Emergentes (0.5 pt)", emerging, "emerging", COLOR_WARNING);
 
-    // Unacquired section
     y = checkPageBreak(doc, y, 20);
     y = renderSkillSection(doc, y, "Marcos em Fase de Aquisição (0.0 pt)", unacquired, "unacquired", COLOR_DANGER);
 
@@ -368,13 +332,62 @@ const ReportPdfModule = (() => {
       });
     }
 
-    // ── NOTA DE RODAPÉ ──────────────────────────
+    return y;
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  //  PDF BUILDER (suporta múltiplas avaliações)
+  // ═══════════════════════════════════════════════════════════
+  function generatePdfReport(state, options = {}) {
+    // Suporta tanto evalIndex (legado) quanto evalIndices (novo)
+    let evalIndices;
+    if (Array.isArray(options.evalIndices) && options.evalIndices.length > 0) {
+      evalIndices = options.evalIndices;
+    } else {
+      const idx = options.evalIndex !== undefined ? options.evalIndex : 0;
+      evalIndices = [idx];
+    }
+
+    const { password = "" } = options;
+
+    // Create jsPDF instance with optional encryption
+    const jsPDFClass = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
+    if (!jsPDFClass) {
+      throw new Error("Biblioteca jsPDF não carregada. Verifique sua conexão com a internet.");
+    }
+
+    const pdfOptions = {
+      orientation: "portrait",
+      unit: "mm",
+      format: "a4"
+    };
+
+    if (password) {
+      pdfOptions.encryption = {
+        userPassword: password,
+        ownerPassword: password,
+        userPermissions: ["print"]
+      };
+    }
+
+    const doc = new jsPDFClass(pdfOptions);
+
+    // Gerar seção para cada avaliação selecionada
+    evalIndices.forEach((evalIdx, i) => {
+      renderSingleEvaluation(doc, state, evalIdx, i === 0);
+    });
+
+    // ── NOTA DE RODAPÉ (última página) ──────────────────────────
     addFooterNote(doc);
 
     // ── SALVAR ──────────────────────────
+    const patient = state.patient || {};
     const patientCode = patient.code || "vbmapp";
     const dateStr = new Date().toISOString().slice(0, 10);
-    const filename = `Relatorio_VBMAPP_${patientCode}_${dateStr}.pdf`;
+    const evalSuffix = evalIndices.length === 1
+      ? `_Aval${evalIndices[0] + 1}`
+      : `_Aval${evalIndices.map(i => i + 1).join("-")}`;
+    const filename = `Relatorio_VBMAPP_${patientCode}${evalSuffix}_${dateStr}.pdf`;
     doc.save(filename);
 
     return filename;

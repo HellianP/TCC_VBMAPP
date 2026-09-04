@@ -26,6 +26,10 @@
           <span class="subtitle">Nível 1 • 0–18 meses</span>
         </div>
       </div>
+      <button id="tourStartBtn" class="tour-btn" title="Abrir guia interativo" aria-label="Abrir guia de uso">
+        <span class="tour-btn-icon">❓</span>
+        <span class="tour-btn-label">Guia</span>
+      </button>
     </div>
     <div class="patient-info">
       <input type="text" id="patientCode" placeholder="Código / Iniciais" maxlength="20" autocomplete="off">
@@ -293,9 +297,9 @@
           <div class="export-card">
             <div class="export-card-header">
               <span class="export-card-icon">📑</span>
-              <h3>Abas do Excel</h3>
+              <h3>Avaliações para Exportar</h3>
             </div>
-            <p class="export-card-desc">Selecione quais abas incluir na exportação:</p>
+            <p class="export-card-desc">Selecione quais avaliações incluir na exportação (Excel e PDF):</p>
             <div class="export-checkbox-group">
               <label class="export-checkbox">
                 <input type="checkbox" id="chkVisualGrid" checked>
@@ -385,7 +389,7 @@
                 <span class="action-btn-icon">📄</span>
                 <div>
                   <span class="action-btn-title">Gerar Relatório Clínico em PDF</span>
-                  <span class="action-btn-desc">Avaliação ativa com gráficos e análise descritiva</span>
+                  <span class="action-btn-desc">Avaliações selecionadas com gráficos e análise descritiva</span>
                 </div>
               </button>
               <button class="export-action-btn btn-long-pdf" id="btnExportLongitudinalPdfCentral">
@@ -454,6 +458,14 @@
   <script src="js/reportPdf.js"></script>
   <script src="js/longitudinal.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/tour.js"></script>
+  <script>
+    // Bind guide button & auto-show on first visit
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('tourStartBtn')?.addEventListener('click', () => TourModule.start());
+      TourModule.autoShowIfFirstVisit();
+    });
+  </script>
 
 </body>
 </html>

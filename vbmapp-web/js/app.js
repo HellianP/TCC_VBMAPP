@@ -1045,12 +1045,32 @@
       btnPdf.addEventListener("click", (e) => {
         e.preventDefault();
         console.log("[VB-MAPP] Clique em 'Gerar Relatório PDF'");
+
+        // Ler checkboxes de avaliação selecionadas
+        const evalCheckboxes = [
+          $("#chkEval1"),
+          $("#chkEval2"),
+          $("#chkEval3"),
+          $("#chkEval4")
+        ];
+        const selectedIndices = [];
+        evalCheckboxes.forEach((chk, i) => {
+          if (chk && chk.checked) selectedIndices.push(i);
+        });
+
+        if (selectedIndices.length === 0) {
+          showToast("Selecione ao menos uma avaliação na seção 'Avaliações para Exportar' para gerar o PDF.", "error", 5000);
+          return;
+        }
+
         showLgpdModal(async () => {
           try {
-            showToast("Gerando relatório PDF…", "info", 2000);
+            const evalLabels = ["1ª", "2ª", "3ª", "4ª"];
+            const selectedNames = selectedIndices.map(i => evalLabels[i]).join(", ");
+            showToast(`Gerando relatório PDF (${selectedNames} Avaliação)…`, "info", 2000);
             const password = $("#pdfPassword")?.value || "";
             const filename = ReportPdfModule.generatePdfReport(state, {
-              evalIndex: state.activeAssessment,
+              evalIndices: selectedIndices,
               password: password
             });
             showToast(`Relatório PDF gerado: ${filename}`, "success");
