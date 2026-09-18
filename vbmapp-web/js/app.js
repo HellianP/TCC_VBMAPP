@@ -1193,6 +1193,61 @@
     }
   }
 
+  // ═══════════════════════════════════════════════════════════
+  //  API PÚBLICA — para sessionTransfer.js
+  // ═══════════════════════════════════════════════════════════
+
+  /** Retorna cópia do estado atual para exportação */
+  window.__vbmapp_getState = function() {
+    return state;
+  };
+
+  /**
+   * Restaura o estado a partir de um payload importado (QR Code / Código)
+   * e re-renderiza toda a interface.
+   */
+  window.__vbmapp_applyState = function(importedData) {
+    // Dados do paciente
+    state.patient.code = importedData.patient?.code || "";
+    state.patient.birthDate = importedData.patient?.birthDate || "";
+
+    // Avaliações (mantém cores padrão se ausentes, para segurança)
+    for (let i = 0; i < 4; i++) {
+      const imp = importedData.assessments?.[i];
+      state.assessments[i] = {
+        date: imp?.date || "",
+        evaluator: imp?.evaluator || "",
+        color: imp?.color || DEFAULT_COLORS[i],
+        scores: imp?.scores ? { ...imp.scores } : {},
+        notes: imp?.notes ? { ...imp.notes } : {}
+      };
+    }
+
+    // Persiste e re-renderiza
+    saveState();
+    updatePatientInputs();
+    refreshAssessmentUI();
+
+    if (typeof LongitudinalModule !== "undefined") {
+      LongitudinalModule.update(state);
+    }
+  };
+
+  /**
+   * Reseta o estado para os valores padrão (novo paciente)
+   * e re-renderiza toda a interface.
+   */
+  window.__vbmapp_resetState = function() {
+    state = createDefaultState();
+    localStorage.removeItem(STORAGE_KEY);
+    updatePatientInputs();
+    refreshAssessmentUI();
+
+    if (typeof LongitudinalModule !== "undefined") {
+      LongitudinalModule.update(state);
+    }
+  };
+
   // Boot
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init);
