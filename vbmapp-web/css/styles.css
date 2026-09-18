@@ -486,6 +486,53 @@ body {
   z-index: 10;
 }
 
+/* ──────────────────────── Level Filter Tabs ──────────────────────── */
+.level-filter-tabs {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) 0;
+  background: var(--bg-secondary);
+}
+
+.level-tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 4px;
+  background: var(--bg-tertiary);
+  border: 1.5px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: var(--transition-fast);
+  color: var(--text-secondary);
+}
+
+.level-tab:hover {
+  border-color: var(--accent-primary);
+  color: var(--text-primary);
+}
+
+.level-tab.active {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(99,102,241,.3);
+}
+
+.level-tab-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.level-tab-sub {
+  font-size: 0.65rem;
+  opacity: 0.8;
+  margin-top: 1px;
+}
+
 .mode-btn {
   flex: 1;
   padding: var(--space-2) var(--space-3);
@@ -558,6 +605,18 @@ body {
   font-size: var(--font-xs);
   font-weight: 700;
   letter-spacing: .3px;
+}
+
+.domain-level-badge {
+  display: inline-block;
+  margin-left: 6px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: rgba(99, 102, 241, 0.12);
+  color: var(--accent-primary);
+  vertical-align: middle;
 }
 
 .domain-chevron {
@@ -939,13 +998,26 @@ body {
 
 #vbmapp-grid {
   display: grid;
-  grid-template-columns: 36px repeat(9, 1fr);
-  grid-template-rows: repeat(5, 1fr) 32px;
   gap: 2px;
   background: var(--border-color);
   border-radius: var(--radius-sm);
-  overflow: hidden;
+  overflow-x: auto;
   border: 2px solid var(--border-color);
+  padding: 2px;
+}
+
+.matrix-block-header {
+  background: var(--bg-tertiary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 4px 8px;
+  border-radius: 3px;
+  margin: 4px 0 2px 0;
+  display: flex;
+  align-items: center;
+  border-left: 3px solid currentColor;
 }
 
 .grid-row-label {
@@ -1156,6 +1228,33 @@ body {
   font-weight: 800;
   letter-spacing: -1px;
   line-height: 1;
+}
+
+.score-card-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.score-breakdown {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.score-pill {
+  font-size: 0.72rem;
+  background: rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(4px);
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+}
+
+.score-pill strong {
+  font-weight: 700;
 }
 
 .score-max {

@@ -1,6 +1,7 @@
 /**
- * VB-MAPP Nível 1 — Lógica Principal (app.js)
+ * VB-MAPP 3 Níveis — Lógica Principal (app.js)
  * Estado central, renderização, cronômetro, localStorage e eventos
+ * Suporta 170 marcos em 16 domínios (Níveis 1, 2 e 3)
  */
 
 (() => {
@@ -26,9 +27,10 @@
         scores: {},  // { milestone_id: 0 | 0.5 | 1 }
         notes: {}    // { milestone_id: "text" }
       })),
-      uiMode: "quick",  // "quick" | "guided"
-      activeTab: 0,      // 0=Avaliação, 1=Longitudinal, 2=Exportar
-      matrixMode: "recent"  // "recent" | "protocol"
+      uiMode: "quick",        // "quick" | "guided"
+      activeTab: 0,            // 0=Avaliação, 1=Longitudinal, 2=Exportar
+      matrixMode: "recent",    // "recent" | "protocol"
+      activeLevelFilter: 0     // 0=Todos, 1=Nível 1, 2=Nível 2, 3=Nível 3
     };
   }
 
@@ -113,7 +115,19 @@
   function getTotalScore() {
     const scores = activeAssessment().scores;
     let total = 0;
-    VB_MAPP_LEVEL1.forEach(m => {
+    VBMAPP_ALL_MILESTONES.forEach(m => {
+      if (scores[m.id] !== undefined && scores[m.id] !== null) {
+        total += scores[m.id];
+      }
+    });
+    return total;
+  }
+
+  /** Retorna escore de um nível específico (1, 2 ou 3) */
+  function getLevelScore(level) {
+    const scores = activeAssessment().scores;
+    let total = 0;
+    getMilestonesByLevel(level).forEach(m => {
       if (scores[m.id] !== undefined && scores[m.id] !== null) {
         total += scores[m.id];
       }
@@ -221,25 +235,68 @@
   // ═══════════════════════════════════════════════════════════
   //  RENDERIZAÇÃO — Acordeão de Domínios
   // ═══════════════════════════════════════════════════════════
+  function renderLevelFilterTabs() {
+    const container = $("#level-filter-tabs");
+    if (!container) return;
+    const levels = [
+      { value: 0, label: "Todos", sub: "1–3" },
+      { value: 1, label: "Nível 1", sub: "0–18m" },
+      { value: 2, label: "Nível 2", sub: "18–30m" },
+      { value: 3, label: "Nível 3", sub: "30–48m" }
+    ];
+    container.innerHTML = levels.map(l => `
+      <button class="level-tab ${state.activeLevelFilter === l.value ? 'active' : ''}" data-level="${l.value}">
+        <span class="level-tab-label">${l.label}</span>
+        <span class="level-tab-sub">${l.sub}</span>
+      </button>
+    `).join("");
+    container.querySelectorAll(".level-tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.activeLevelFilter = parseInt(btn.dataset.level, 10);
+        debounceSave();
+        renderLevelFilterTabs();
+        renderAccordion();
+        renderMatrix();
+        if (typeof ChartModule !== "undefined") {
+          ChartModule.setLevel(state.activeLevelFilter, activeAssessment().scores, activeAssessment().color);
+        }
+      });
+    });
+  }
+
   function renderAccordion() {
     const container = $("#domains-accordion");
     if (!container) return;
     container.innerHTML = "";
 
-    VB_MAPP_DOMAINS.forEach((domain, di) => {
-      const milestones = getMilestonesByDomain(domain.key);
+    // Filtrar domínios pelo nível ativo
+    const visibleDomains = getDomainsForLevel(state.activeLevelFilter);
+    let firstOpen = true;
+
+    visibleDomains.forEach((domain) => {
+      // Filtra marcos do domínio pelo nível selecionado
+      const milestones = getMilestonesByDomain(domain.key).filter(m =>
+        state.activeLevelFilter === 0 || m.level === state.activeLevelFilter
+      );
+      if (!milestones.length) return;
+
       const domainScore = getDomainScore(domain.key);
+      const domainMax = milestones.length; // cada marco vale no máx 1.0
 
       const section = document.createElement("div");
-      section.className = "domain-section" + (di === 0 ? " open" : "");
+      section.className = "domain-section" + (firstOpen ? " open" : "");
       section.dataset.domain = domain.key;
+      firstOpen = false;
 
-      // Header
+      const levelBadge = state.activeLevelFilter === 0
+        ? `<span class="domain-level-badge">L${domain.levels ? domain.levels.join('/') : '1'}</span>`
+        : "";
+
       section.innerHTML = `
         <div class="domain-header" data-domain="${domain.key}">
           <span class="domain-icon" style="background:${domain.color}15; color:${domain.color}">${domain.icon}</span>
-          <span class="domain-name">${domain.name}</span>
-          <span class="domain-score-badge" style="background:${domain.color}18; color:${domain.color}">${domainScore.toFixed(1)} / 5.0</span>
+          <span class="domain-name">${domain.name}${levelBadge}</span>
+          <span class="domain-score-badge" style="background:${domain.color}18; color:${domain.color}">${domainScore.toFixed(1)} / ${domainMax}.0</span>
           <span class="domain-chevron">▾</span>
         </div>
         <div class="domain-body">
@@ -445,48 +502,69 @@
     if (!grid) return;
     grid.innerHTML = "";
 
-    // Rows 5M → 1M (top to bottom)
-    for (let row = 5; row >= 1; row--) {
-      // Row label
-      const rowLabel = document.createElement("div");
-      rowLabel.className = "grid-row-label";
-      rowLabel.textContent = `${row}M`;
-      grid.appendChild(rowLabel);
+    // Definir quais níveis exibir
+    const levelsToShow = state.activeLevelFilter === 0
+      ? [3, 2, 1]   // 3 blocos empilhados (L3 topo, L2 centro, L1 base)
+      : [state.activeLevelFilter];
 
-      // Cells for each domain
-      VB_MAPP_DOMAINS.forEach(domain => {
-        const milestoneId = `${domain.key}_${row}m`;
-        const cell = document.createElement("div");
-        cell.className = "grid-cell";
-        cell.dataset.id = milestoneId;
-        cell.textContent = row;
-        cell.title = `${domain.name} — ${row}M`;
+    levelsToShow.forEach(lvl => {
+      const levelDomains = getDomainsForLevel(lvl).filter(d => d.levels && d.levels.includes(lvl));
+      const levelNames = { 1: "Nível 1 (0–18m)", 2: "Nível 2 (18–30m)", 3: "Nível 3 (30–48m)" };
+      const levelColors = { 1: "#6366f1", 2: "#a855f7", 3: "#34d399" };
+      const rowStart = lvl === 1 ? 1 : lvl === 2 ? 6 : 11;
+      const rowEnd = lvl === 1 ? 5 : lvl === 2 ? 10 : 15;
+      const gridCols = levelDomains.length + 1; // +1 para rótulo da linha
 
-        // Apply score styling
-        applyScoreToCell(cell, milestoneId);
+      // Cabeçalho do bloco (span completo)
+      const blockHeader = document.createElement("div");
+      blockHeader.className = "matrix-block-header";
+      blockHeader.style.gridColumn = `1 / span ${gridCols}`;
+      blockHeader.innerHTML = `<span style="color:${levelColors[lvl]}">${levelNames[lvl]}</span>`;
+      grid.appendChild(blockHeader);
 
-        // Click to quick-score from matrix
-        cell.addEventListener("click", () => {
-          cycleScore(milestoneId);
-        });
-
-        grid.appendChild(cell);
+      // Coluna de labels de domínio no topo do bloco
+      const cornerTop = document.createElement("div");
+      cornerTop.className = "grid-corner grid-row-label";
+      grid.appendChild(cornerTop);
+      levelDomains.forEach(domain => {
+        const label = document.createElement("div");
+        label.className = "grid-col-label";
+        label.textContent = domain.abbr;
+        label.title = domain.name;
+        label.style.color = domain.color;
+        grid.appendChild(label);
       });
-    }
 
-    // Bottom row: column labels
-    const corner = document.createElement("div");
-    corner.className = "grid-corner grid-row-label";
-    corner.textContent = "";
-    grid.appendChild(corner);
+      // Linhas de marcos (rowEnd → rowStart, de cima para baixo)
+      for (let row = rowEnd; row >= rowStart; row--) {
+        const rowLabel = document.createElement("div");
+        rowLabel.className = "grid-row-label";
+        rowLabel.textContent = `${row}M`;
+        grid.appendChild(rowLabel);
 
-    VB_MAPP_DOMAINS.forEach(domain => {
-      const label = document.createElement("div");
-      label.className = "grid-col-label";
-      label.textContent = domain.abbr;
-      label.title = domain.name;
-      grid.appendChild(label);
+        levelDomains.forEach(domain => {
+          const milestoneId = `${domain.key}_${row}m`;
+          const cell = document.createElement("div");
+          cell.className = "grid-cell";
+          cell.dataset.id = milestoneId;
+          cell.textContent = row;
+          cell.title = `${domain.name} — ${row}M`;
+          applyScoreToCell(cell, milestoneId);
+          cell.addEventListener("click", () => { cycleScore(milestoneId); });
+          grid.appendChild(cell);
+        });
+      }
     });
+
+    // Ajustar grid-template-columns dinamicamente
+    const maxCols = state.activeLevelFilter === 0
+      ? Math.max(
+          getDomainsForLevel(1).filter(d => d.levels.includes(1)).length,
+          getDomainsForLevel(2).filter(d => d.levels.includes(2)).length,
+          getDomainsForLevel(3).filter(d => d.levels.includes(3)).length
+        ) + 1
+      : getDomainsForLevel(state.activeLevelFilter).filter(d => d.levels.includes(state.activeLevelFilter)).length + 1;
+    grid.style.gridTemplateColumns = `repeat(${maxCols}, 1fr)`;
   }
 
   function applyScoreToCell(cell, milestoneId) {
@@ -595,6 +673,11 @@
   function updateScoreCard() {
     const el = $("#totalScore");
     if (el) el.textContent = getTotalScore().toFixed(1);
+    // Sub-totais por nível
+    const l1El = $("#scoreL1"), l2El = $("#scoreL2"), l3El = $("#scoreL3");
+    if (l1El) l1El.textContent = getLevelScore(1).toFixed(1);
+    if (l2El) l2El.textContent = getLevelScore(2).toFixed(1);
+    if (l3El) l3El.textContent = getLevelScore(3).toFixed(1);
   }
 
   function updateDomainBadges() {
@@ -605,7 +688,12 @@
         ? section.closest(".domain-section").querySelector(".domain-score-badge")
         : null;
       if (badge) {
-        badge.textContent = `${getDomainScore(domain.key).toFixed(1)} / 5.0`;
+        // Calcula o máximo do domínio filtrando pelo nível ativo
+        const filtered = getMilestonesByDomain(domain.key).filter(m =>
+          state.activeLevelFilter === 0 || m.level === state.activeLevelFilter
+        );
+        const max = filtered.length;
+        badge.textContent = `${getDomainScore(domain.key).toFixed(1)} / ${max}.0`;
       }
     });
   }
@@ -1142,6 +1230,9 @@
     injectUtilityCSS();
     loadState();
 
+    // Garante campo activeLevelFilter no estado carregado
+    if (state.activeLevelFilter === undefined) state.activeLevelFilter = 0;
+
     // Init Theme
     const currentTheme = getStoredTheme();
     applyTheme(currentTheme);
@@ -1149,6 +1240,7 @@
 
     // Render
     bindPatientEvents();
+    renderLevelFilterTabs();
     renderAccordion();
     renderMatrix();
     updateScoreCard();
@@ -1211,7 +1303,7 @@
     state.patient.code = importedData.patient?.code || "";
     state.patient.birthDate = importedData.patient?.birthDate || "";
 
-    // Avaliações (mantém cores padrão se ausentes, para segurança)
+    // Avaliações — suporta 170 marcos (todos os níveis)
     for (let i = 0; i < 4; i++) {
       const imp = importedData.assessments?.[i];
       state.assessments[i] = {
@@ -1226,6 +1318,7 @@
     // Persiste e re-renderiza
     saveState();
     updatePatientInputs();
+    renderLevelFilterTabs();
     refreshAssessmentUI();
 
     if (typeof LongitudinalModule !== "undefined") {
@@ -1238,9 +1331,12 @@
    * e re-renderiza toda a interface.
    */
   window.__vbmapp_resetState = function() {
+    const prevLevelFilter = state.activeLevelFilter;
     state = createDefaultState();
+    state.activeLevelFilter = prevLevelFilter; // mantém o filtro de nível
     localStorage.removeItem(STORAGE_KEY);
     updatePatientInputs();
+    renderLevelFilterTabs();
     refreshAssessmentUI();
 
     if (typeof LongitudinalModule !== "undefined") {

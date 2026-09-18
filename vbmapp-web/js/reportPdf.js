@@ -100,7 +100,7 @@ const ReportPdfModule = (() => {
 
     doc.setFontSize(FONT_SUBTITLE);
     doc.setTextColor(...COLOR_LIGHT);
-    doc.text("VB-MAPP — Nível 1 (0–18 meses)", PAGE_WIDTH / 2, 22, { align: "center" });
+    doc.text("VB-MAPP — Níveis 1, 2 e 3 (170 Marcos)", PAGE_WIDTH / 2, 22, { align: "center" });
 
     doc.setFontSize(FONT_SMALL);
     doc.setTextColor(200, 210, 225);
@@ -254,7 +254,7 @@ const ReportPdfModule = (() => {
     doc.setFontSize(FONT_NORMAL);
     doc.setTextColor(...COLOR_WHITE);
     doc.text("ESCORE GLOBAL", MARGIN_LEFT + 2, y + 5);
-    doc.text(`${globalTotal.toFixed(1)} / 45.0`, MARGIN_LEFT + CONTENT_WIDTH - 4, y + 5, { align: "right" });
+    doc.text(`${globalTotal.toFixed(1)} / 170.0`, MARGIN_LEFT + CONTENT_WIDTH - 4, y + 5, { align: "right" });
 
     y += 14;
 
@@ -263,7 +263,7 @@ const ReportPdfModule = (() => {
     const emerging = [];
     const unacquired = [];
 
-    VB_MAPP_LEVEL1.forEach(milestone => {
+    VBMAPP_ALL_MILESTONES.forEach(milestone => {
       const score = assess.scores[milestone.id];
       const domain = getDomainMeta(milestone.domain);
       const entry = { milestone, domain, score };
@@ -284,7 +284,7 @@ const ReportPdfModule = (() => {
 
     // ── OBSERVAÇÕES CLÍNICAS ──────────────────────
     const notesEntries = [];
-    VB_MAPP_LEVEL1.forEach(milestone => {
+    VBMAPP_ALL_MILESTONES.forEach(milestone => {
       const note = assess.notes[milestone.id];
       if (note && note.trim()) {
         const domain = getDomainMeta(milestone.domain);
@@ -502,7 +502,7 @@ const ReportPdfModule = (() => {
 
     doc.setFontSize(FONT_SUBTITLE);
     doc.setTextColor(...COLOR_LIGHT);
-    doc.text("VB-MAPP — Nível 1 (Evolução da 1ª à 4ª Avaliação)", PAGE_WIDTH / 2, 22, { align: "center" });
+    doc.text("VB-MAPP — Níveis 1, 2 e 3 (Evolução da 1ª à 4ª Avaliação)", PAGE_WIDTH / 2, 22, { align: "center" });
 
     doc.setFontSize(FONT_SMALL);
     doc.setTextColor(200, 210, 225);
@@ -562,7 +562,7 @@ const ReportPdfModule = (() => {
 
     // Header da tabela comparativa: soma exata de 174mm (CONTENT_WIDTH)
     const summaryCols = [30, 26, 38, 26, 24, 30];
-    const summaryHeaders = ["Avaliação", "Data", "Aplicador(a)", "Escore Total", "% Nível 1", "Ganho (Delta)"];
+    const summaryHeaders = ["Avaliação", "Data", "Aplicador(a)", "Escore Total", "% Global", "Ganho (Delta)"];
     const colX1 = [];
     let accX1 = MARGIN_LEFT;
     for (let i = 0; i < summaryCols.length; i++) {
@@ -589,13 +589,13 @@ const ReportPdfModule = (() => {
     state.assessments.forEach((assess, ai) => {
       const evalScores = Object.values(assess.scores || {});
       const total = evalScores.reduce((sum, v) => sum + (typeof v === "number" ? v : 0), 0);
-      const pct = ((total / 45) * 100).toFixed(1);
+      const pct = ((total / 170) * 100).toFixed(1);
       const hasData = total > 0 || assess.date || assess.evaluator;
 
       let deltaText = "—";
       if (ai > 0 && prevScore !== null && hasData) {
         const delta = total - prevScore;
-        const deltaPct = ((delta / 45) * 100).toFixed(1);
+        const deltaPct = ((delta / 170) * 100).toFixed(1);
         deltaText = delta >= 0 ? `+${delta.toFixed(1)} pts (+${deltaPct}%)` : `${delta.toFixed(1)} pts (${deltaPct}%)`;
       } else if (ai === 0 && hasData) {
         deltaText = "Linha de Base";
@@ -627,7 +627,7 @@ const ReportPdfModule = (() => {
 
       // Coluna 3: Escore
       doc.setFont("helvetica", "bold");
-      doc.text(`${total.toFixed(1)} / 45.0`, colX1[3] + summaryCols[3] / 2, y + 4.2, { align: "center" });
+      doc.text(`${total.toFixed(1)} / 170.0`, colX1[3] + summaryCols[3] / 2, y + 4.2, { align: "center" });
 
       // Coluna 4: %
       doc.text(`${pct}%`, colX1[4] + summaryCols[4] / 2, y + 4.2, { align: "center" });
@@ -696,7 +696,7 @@ const ReportPdfModule = (() => {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(FONT_SMALL);
     doc.setTextColor(...COLOR_WHITE);
-    doc.text("VB-MAPP Nível 1 — Curva de Aprendizagem & Desempenho por Domínio", MARGIN_LEFT, 9);
+    doc.text("VB-MAPP — Curva de Aprendizagem & Desempenho por Domínio", MARGIN_LEFT, 9);
     doc.setFont("helvetica", "normal");
     doc.text(`Criança: ${patient.code || "—"}`, PAGE_WIDTH - MARGIN_RIGHT, 9, { align: "right" });
 
@@ -712,7 +712,7 @@ const ReportPdfModule = (() => {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(FONT_SMALL);
     doc.setTextColor(...COLOR_ACCENT);
-    doc.text("Curva de Aprendizagem Acumulada (Trajetória dos 0 aos 45 Pontos)", MARGIN_LEFT + 4, y + 5.5);
+    doc.text("Curva de Aprendizagem Acumulada (Trajetória dos 0 aos 170 Pontos)", MARGIN_LEFT + 4, y + 5.5);
 
     if (timelineImg) {
       doc.addImage(timelineImg, "PNG", MARGIN_LEFT + 4, y + 7, CONTENT_WIDTH - 8, timelineHeight - 9);

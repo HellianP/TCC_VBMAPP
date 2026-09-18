@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
-  <meta name="description" content="VB-MAPP Nível 1 — Avaliação digital do protocolo Verbal Behavior Milestones Assessment and Placement Program. Registro, monitoramento longitudinal e visualização em tempo real.">
+  <meta name="description" content="VB-MAPP Níveis 1, 2 e 3 — Avaliação digital completa dos 170 marcos do protocolo Verbal Behavior Milestones Assessment and Placement Program.">
   <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#f1f5f9" media="(prefers-color-scheme: light)">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="mobile-web-app-capable" content="yes">
-  <title>VB-MAPP Nível 1 — Avaliação Digital</title>
+  <title>VB-MAPP Níveis 1, 2 e 3 — Avaliação Digital</title>
   <link rel="stylesheet" href="css/styles.css">
 
   <!-- Compressão Base64 para transferência de sessão -->
@@ -30,7 +30,7 @@
       <div class="header-logo">
         <div>
           <h1>VB-MAPP</h1>
-          <span class="subtitle">Nível 1 • 0–18 meses</span>
+          <span class="subtitle">Níveis 1, 2 e 3 • 170 Marcos</span>
         </div>
       </div>
       <button id="tourStartBtn" class="tour-btn" title="Abrir guia interativo" aria-label="Abrir guia de uso">
@@ -123,6 +123,9 @@
 
         <!-- PAINEL ESQUERDO: Preenchimento -->
         <div class="panel-left" id="panelLeft">
+          <!-- Filtro de Níveis dos Marcos -->
+          <div id="level-filter-tabs" class="level-filter-tabs"></div>
+
           <div class="mode-toggle">
             <button class="mode-btn active" id="modeQuick" data-mode="quick">⚡ Pontuação Rápida</button>
             <button class="mode-btn" id="modeGuided" data-mode="guided">📖 Checklist Guiado</button>
@@ -138,7 +141,7 @@
           <!-- Matriz VB-MAPP -->
           <div class="matrix-container">
             <div class="matrix-header-row">
-              <div class="matrix-title">Matriz VB-MAPP — Nível 1</div>
+              <div class="matrix-title">Matriz de Marcos — VB-MAPP</div>
               <div class="matrix-mode-toggle">
                 <label class="mode-radio" title="Modo Consolidado Recente: a célula assume a cor da avaliação mais recente">
                   <input type="radio" name="matrixMode" value="recent" checked>
@@ -175,9 +178,16 @@
               <span class="score-card-label">Escore Total</span>
               <span class="score-card-sublabel">Avaliação Ativa</span>
             </div>
-            <div class="score-card-value">
-              <span id="totalScore">0.0</span>
-              <span class="score-max">/ 45.0</span>
+            <div class="score-card-right">
+              <div class="score-card-value">
+                <span id="totalScore">0.0</span>
+                <span class="score-max">/ 170.0</span>
+              </div>
+              <div class="score-breakdown">
+                <span class="score-pill score-l1" title="Nível 1 (0–18m)">N1: <strong id="scoreL1">0.0</strong>/45</span>
+                <span class="score-pill score-l2" title="Nível 2 (18–30m)">N2: <strong id="scoreL2">0.0</strong>/60</span>
+                <span class="score-pill score-l3" title="Nível 3 (30–48m)">N3: <strong id="scoreL3">0.0</strong>/65</span>
+              </div>
             </div>
           </div>
 

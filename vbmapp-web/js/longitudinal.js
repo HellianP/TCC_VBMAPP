@@ -58,7 +58,7 @@ const LongitudinalModule = (() => {
     activeState.assessments.forEach((assess, i) => {
       const isVisible = visibleEvals.includes(i);
       const totalScore = calcTotalScore(assess);
-      const pct = ((totalScore / 45) * 100).toFixed(1);
+      const pct = ((totalScore / 170) * 100).toFixed(1);
       const evalColor = assess.color || DEFAULT_COLORS[i];
       const hasData = totalScore > 0 || assess.date || assess.evaluator || Object.keys(assess.scores || {}).length > 0;
 
@@ -66,7 +66,7 @@ const LongitudinalModule = (() => {
       let deltaHtml = "";
       if (i > 0 && previousScore !== null && hasData) {
         const delta = totalScore - previousScore;
-        const deltaPct = ((delta / 45) * 100).toFixed(1);
+        const deltaPct = ((delta / 170) * 100).toFixed(1);
         if (delta > 0) {
           deltaHtml = `<div class="long-card-delta delta-positive" title="Ganho em relação à avaliação anterior">
             <span class="delta-arrow">▲</span> +${delta.toFixed(1)} pts (+${deltaPct}%)
@@ -107,7 +107,7 @@ const LongitudinalModule = (() => {
 
         <div class="long-card-score">
           <span class="long-score-value">${totalScore.toFixed(1)}</span>
-          <span class="long-score-max">/ 45.0</span>
+          <span class="long-score-max">/ 170.0</span>
           <span class="long-score-pct">${pct}%</span>
         </div>
 
@@ -137,158 +137,151 @@ const LongitudinalModule = (() => {
   function renderMatrix() {
     const gridContainer = document.getElementById("longitudinal-matrix-grid");
     const legendContainer = document.getElementById("longitudinal-matrix-legend");
-    if (!gridContainer || !activeState) return;
-
-    // ── Legenda de Cores ──
-    if (legendContainer) {
-      legendContainer.innerHTML = activeState.assessments
-        .map((a, i) => {
-          const color = a.color || DEFAULT_COLORS[i];
-          const isVisible = visibleEvals.includes(i);
-          return `
-            <span class="matrix-legend-item ${!isVisible ? "legend-inactive" : ""}">
-              <span class="legend-swatch" style="background:${color};"></span>
-              <span>${EVAL_NAMES[i]}</span>
-            </span>
-          `;
-        })
-        .join("");
-    }
-
-    // ── Estrutura da Grade ──
+    if (!gridContainer || !a    // ── Estrutura da Grade Consolidada em 3 Blocos (L3 topo, L2 centro, L1 base) ──
     gridContainer.innerHTML = "";
 
-    const table = document.createElement("table");
-    table.className = "long-matrix-table";
+    const levelBlocks = [
+      { lvl: 3, name: "Nível 3 (30–48 meses)", rowEnd: 15, rowStart: 11, color: "#34d399" },
+      { lvl: 2, name: "Nível 2 (18–30 meses)", rowEnd: 10, rowStart: 6,  color: "#a855f7" },
+      { lvl: 1, name: "Nível 1 (0–18 meses)",  rowEnd: 5,  rowStart: 1,  color: "#6366f1" }
+    ];
 
-    // Cabeçalho dos 9 domínios
-    const thead = document.createElement("thead");
-    const headerRow = document.createElement("tr");
+    levelBlocks.forEach(block => {
+      const blockDomains = getDomainsForLevel(block.lvl).filter(d => d.levels && d.levels.includes(block.lvl));
+      if (!blockDomains.length) return;
 
-    const thLevel = document.createElement("th");
-    thLevel.className = "th-level";
-    thLevel.textContent = "Marco";
-    headerRow.appendChild(thLevel);
+      const blockWrap = document.createElement("div");
+      blockWrap.className = "long-matrix-block-wrap";
+      blockWrap.style.marginBottom = "20px";
 
-    VB_MAPP_DOMAINS.forEach(dom => {
-      const th = document.createElement("th");
-      th.className = "th-domain";
-      th.title = dom.name;
-      th.innerHTML = `
-        <span class="domain-icon">${dom.icon}</span>
-        <span class="domain-abbr">${dom.abbr}</span>
-      `;
-      headerRow.appendChild(th);
-    });
-    thead.appendChild(headerRow);
-    table.appendChild(thead);
+      const blockTitle = document.createElement("div");
+      blockTitle.className = "matrix-block-header";
+      blockTitle.style.color = block.color;
+      blockTitle.style.borderColor = block.color;
+      blockTitle.innerHTML = `<span>${block.name}</span>`;
+      blockWrap.appendChild(blockTitle);
 
-    // Linhas: de 5M (topo) até 1M (base)
-    const tbody = document.createElement("tbody");
+      const table = document.createElement("table");
+      table.className = "long-matrix-table";
 
-    for (let row = 5; row >= 1; row--) {
-      const tr = document.createElement("tr");
+      // Cabeçalho dos domínios do nível
+      const thead = document.createElement("thead");
+      const headerRow = document.createElement("tr");
 
-      // Célula do Nível (ex.: 5M)
-      const tdLabel = document.createElement("td");
-      tdLabel.className = "td-level-label";
-      tdLabel.textContent = `${row}M`;
-      tr.appendChild(tdLabel);
+      const thLevel = document.createElement("th");
+      thLevel.className = "th-level";
+      thLevel.textContent = "Marco";
+      headerRow.appendChild(thLevel);
 
-      // Células dos 9 domínios
-      VB_MAPP_DOMAINS.forEach(dom => {
-        const milestoneId = `${dom.key}_${row}m`;
-        const milestone = getMilestoneById(milestoneId);
-        const td = document.createElement("td");
-        td.className = "td-milestone-cell";
+      blockDomains.forEach(dom => {
+        const th = document.createElement("th");
+        th.className = "th-domain";
+        th.title = dom.name;
+        th.innerHTML = `
+          <span class="domain-icon">${dom.icon}</span>
+          <span class="domain-abbr">${dom.abbr}</span>
+        `;
+        headerRow.appendChild(th);
+      });
+      thead.appendChild(headerRow);
+      table.appendChild(thead);
 
-        // Coleta histórico das avaliações visíveis
-        const history = [];
-        let firstHalfIndex = -1;
-        let firstFullIndex = -1;
-        let latestScoredIndex = -1;
-        let latestScore = 0;
+      // Linhas de rowEnd até rowStart
+      const tbody = document.createElement("tbody");
 
-        activeState.assessments.forEach((assess, i) => {
-          if (!visibleEvals.includes(i)) return;
+      for (let row = block.rowEnd; row >= block.rowStart; row--) {
+        const tr = document.createElement("tr");
 
-          const s = assess.scores ? assess.scores[milestoneId] : undefined;
-          if (s !== undefined && s !== null) {
-            history.push({ evalIndex: i, score: s, color: assess.color || DEFAULT_COLORS[i] });
-            if (s === 0.5 && firstHalfIndex === -1 && firstFullIndex === -1) {
-              firstHalfIndex = i;
+        const tdLabel = document.createElement("td");
+        tdLabel.className = "td-level-label";
+        tdLabel.textContent = `${row}M`;
+        tr.appendChild(tdLabel);
+
+        blockDomains.forEach(dom => {
+          const milestoneId = `${dom.key}_${row}m`;
+          const milestone = getMilestoneById(milestoneId);
+          const td = document.createElement("td");
+          td.className = "td-milestone-cell";
+
+          const history = [];
+          let firstHalfIndex = -1;
+          let firstFullIndex = -1;
+          let latestScoredIndex = -1;
+          let latestScore = 0;
+
+          activeState.assessments.forEach((assess, i) => {
+            if (!visibleEvals.includes(i)) return;
+
+            const s = assess.scores ? assess.scores[milestoneId] : undefined;
+            if (s !== undefined && s !== null) {
+              history.push({ evalIndex: i, score: s, color: assess.color || DEFAULT_COLORS[i] });
+              if (s === 0.5 && firstHalfIndex === -1 && firstFullIndex === -1) {
+                firstHalfIndex = i;
+              }
+              if (s === 1.0 && firstFullIndex === -1) {
+                firstFullIndex = i;
+              }
+              latestScoredIndex = i;
+              latestScore = s;
             }
-            if (s === 1.0 && firstFullIndex === -1) {
-              firstFullIndex = i;
-            }
-            latestScoredIndex = i;
-            latestScore = s;
-          }
-        });
+          });
 
-        // Estilização da Célula conforme o Modo
-        let cellBg = "";
-        let cellText = `${row}M`;
-        let statusClass = "cell-unscored";
+          let cellBg = "";
+          let cellText = `${row}M`;
+          let statusClass = "cell-unscored";
 
-        if (matrixMode === "protocol") {
-          // Modo Oficial Protocolo: se evoluiu de 0.5 para 1.0 em avaliações subsequentes
-          if (firstHalfIndex !== -1 && firstFullIndex !== -1 && firstHalfIndex < firstFullIndex) {
-            const colorHalf = activeState.assessments[firstHalfIndex].color || DEFAULT_COLORS[firstHalfIndex];
-            const colorFull = activeState.assessments[firstFullIndex].color || DEFAULT_COLORS[firstFullIndex];
-            cellBg = `linear-gradient(135deg, ${colorHalf} 50%, ${colorFull} 50%)`;
-            statusClass = "cell-diagonal";
-          } else if (firstFullIndex !== -1) {
-            // Pontuou 1.0 direto
-            const colorFull = activeState.assessments[firstFullIndex].color || DEFAULT_COLORS[firstFullIndex];
-            cellBg = colorFull;
-            statusClass = "cell-full";
-          } else if (firstHalfIndex !== -1) {
-            // Pontuou apenas 0.5
-            const colorHalf = activeState.assessments[firstHalfIndex].color || DEFAULT_COLORS[firstHalfIndex];
-            cellBg = `linear-gradient(135deg, ${colorHalf} 50%, transparent 50%)`;
-            statusClass = "cell-half";
-          }
-        } else {
-          // Modo Recente: assume 100% da cor da avaliação mais recente que pontuou o marco
-          if (latestScoredIndex !== -1 && latestScore > 0) {
-            const color = activeState.assessments[latestScoredIndex].color || DEFAULT_COLORS[latestScoredIndex];
-            if (latestScore === 1.0) {
-              cellBg = color;
+          if (matrixMode === "protocol") {
+            if (firstHalfIndex !== -1 && firstFullIndex !== -1 && firstHalfIndex < firstFullIndex) {
+              const colorHalf = activeState.assessments[firstHalfIndex].color || DEFAULT_COLORS[firstHalfIndex];
+              const colorFull = activeState.assessments[firstFullIndex].color || DEFAULT_COLORS[firstFullIndex];
+              cellBg = `linear-gradient(135deg, ${colorHalf} 50%, ${colorFull} 50%)`;
+              statusClass = "cell-diagonal";
+            } else if (firstFullIndex !== -1) {
+              const colorFull = activeState.assessments[firstFullIndex].color || DEFAULT_COLORS[firstFullIndex];
+              cellBg = colorFull;
               statusClass = "cell-full";
-            } else if (latestScore === 0.5) {
-              cellBg = `linear-gradient(135deg, ${color} 50%, transparent 50%)`;
+            } else if (firstHalfIndex !== -1) {
+              const colorHalf = activeState.assessments[firstHalfIndex].color || DEFAULT_COLORS[firstHalfIndex];
+              cellBg = `linear-gradient(135deg, ${colorHalf} 50%, transparent 50%)`;
               statusClass = "cell-half";
             }
+          } else {
+            if (latestScoredIndex !== -1 && latestScore > 0) {
+              const color = activeState.assessments[latestScoredIndex].color || DEFAULT_COLORS[latestScoredIndex];
+              if (latestScore === 1.0) {
+                cellBg = color;
+                statusClass = "cell-full";
+              } else if (latestScore === 0.5) {
+                cellBg = `linear-gradient(135deg, ${color} 50%, transparent 50%)`;
+                statusClass = "cell-half";
+              }
+            }
           }
-        }
 
-        if (cellBg) {
-          td.style.background = cellBg;
-        }
-        td.classList.add(statusClass);
+          if (cellBg) td.style.background = cellBg;
+          td.classList.add(statusClass);
 
-        // Tooltip rica com histórico
-        const historyText = activeState.assessments
-          .map((a, i) => {
-            const s = a.scores ? a.scores[milestoneId] : undefined;
-            const sLabel = s === 1 ? "1.0 pt" : s === 0.5 ? "0.5 pt" : s === 0 ? "0.0 pt" : "Não avaliado";
-            return `${EVAL_NAMES[i]}: ${sLabel}`;
-          })
-          .join(" | ");
+          const historyText = activeState.assessments
+            .map((a, i) => {
+              const s = a.scores ? a.scores[milestoneId] : undefined;
+              const sLabel = s === 1 ? "1.0 pt" : s === 0.5 ? "0.5 pt" : s === 0 ? "0.0 pt" : "Não avaliado";
+              return `${EVAL_NAMES[i]}: ${sLabel}`;
+            })
+            .join(" | ");
 
-        const tooltipTitle = milestone ? milestone.title : milestoneId;
-        td.setAttribute("data-tooltip", `${dom.abbr} ${row}M: ${tooltipTitle}\n${historyText}`);
+          const tooltipTitle = milestone ? milestone.title : milestoneId;
+          td.setAttribute("data-tooltip", `${dom.abbr} ${row}M: ${tooltipTitle}\n${historyText}`);
+          td.innerHTML = `<span class="cell-label">${cellText}</span>`;
+          tr.appendChild(td);
+        });
 
-        td.innerHTML = `<span class="cell-label">${cellText}</span>`;
-        tr.appendChild(td);
-      });
+        tbody.appendChild(tr);
+      }
 
-      tbody.appendChild(tr);
-    }
-
-    table.appendChild(tbody);
-    gridContainer.appendChild(table);
+      table.appendChild(tbody);
+      blockWrap.appendChild(table);
+      gridContainer.appendChild(blockWrap);
+    });
   }
 
   // ═══════════════════════════════════════════════════════════
@@ -302,7 +295,7 @@ const LongitudinalModule = (() => {
     renderTimelineChart();
   }
 
-  // 3.1 Gráfico Radar: 9 Domínios com Camadas Sobrepostas
+  // 3.1 Gráfico Radar: Domínios com Camadas Sobrepostas
   function renderRadarChart() {
     const canvas = document.getElementById("chart-longitudinal-radar");
     if (!canvas) return;
@@ -335,12 +328,12 @@ const LongitudinalModule = (() => {
       datasets.push({
         label: EVAL_NAMES[i],
         data,
-        backgroundColor: color + "33", // 20% alpha
+        backgroundColor: color + "33",
         borderColor: color,
         borderWidth: 2.5,
         pointBackgroundColor: color,
         pointBorderColor: "#fff",
-        pointBorderWidth: 1.5,
+        pointBorderWidth: 2,
         pointRadius: 4,
         pointHoverRadius: 6,
         fill: true
@@ -369,15 +362,19 @@ const LongitudinalModule = (() => {
             bodyColor: "#cbd5e1",
             callbacks: {
               title: (items) => domainNames[items[0].dataIndex] || items[0].label,
-              label: (item) => `${item.dataset.label}: ${item.raw.toFixed(1)} / 5.0 pts`
+              label: (item) => {
+                const dom = VB_MAPP_DOMAINS[item.dataIndex];
+                const maxPts = getMilestonesByDomain(dom.key).length;
+                return `${item.dataset.label}: ${item.raw.toFixed(1)} / ${maxPts}.0 pts`;
+              }
             }
           }
         },
         scales: {
           r: {
             min: 0,
-            max: 5,
-            ticks: { stepSize: 1, color: textColor, font: { family: "Inter", size: 10 }, backdropColor: "transparent" },
+            max: 15,
+            ticks: { stepSize: 3, color: textColor, font: { family: "Inter", size: 10 }, backdropColor: "transparent" },
             grid: { color: gridColor },
             angleLines: { color: gridColor },
             pointLabels: { color: textColor, font: { family: "Inter", size: 11, weight: "700" } }
@@ -448,17 +445,21 @@ const LongitudinalModule = (() => {
             titleColor: "#f1f5f9",
             bodyColor: "#cbd5e1",
             callbacks: {
-              label: (item) => `${item.dataset.label}: ${item.raw.toFixed(1)} / 5.0 pts`
+              label: (item) => {
+                const dom = VB_MAPP_DOMAINS[item.dataIndex];
+                const maxPts = getMilestonesByDomain(dom.key).length;
+                return `${item.dataset.label}: ${item.raw.toFixed(1)} / ${maxPts}.0 pts`;
+              }
             }
           }
         },
         scales: {
           x: {
             min: 0,
-            max: 5,
-            ticks: { stepSize: 1, color: textColor, font: { family: "Inter", size: 10 } },
+            max: 15,
+            ticks: { stepSize: 3, color: textColor, font: { family: "Inter", size: 10 } },
             grid: { color: gridColor },
-            title: { display: true, text: "Pontos (0–5)", color: textColor, font: { family: "Inter", size: 11, weight: "600" } }
+            title: { display: true, text: "Pontos (0–15)", color: textColor, font: { family: "Inter", size: 11, weight: "600" } }
           },
           y: {
             ticks: { color: textColor, font: { family: "Inter", size: 11, weight: "500" } },
@@ -469,7 +470,7 @@ const LongitudinalModule = (() => {
     });
   }
 
-  // 3.3 Gráfico de Linha: Curva de Aquisição Temporal (0 a 45 pontos)
+  // 3.3 Gráfico de Linha: Curva de Aquisição Temporal (0 a 170 pontos)
   function renderTimelineChart() {
     const canvas = document.getElementById("chart-longitudinal-timeline");
     if (!canvas) return;
@@ -528,8 +529,8 @@ const LongitudinalModule = (() => {
             bodyColor: "#cbd5e1",
             callbacks: {
               label: (item) => {
-                const pct = ((item.raw / 45) * 100).toFixed(1);
-                return `Escore: ${item.raw.toFixed(1)} / 45.0 pts (${pct}%)`;
+                const pct = ((item.raw / 170) * 100).toFixed(1);
+                return `Escore: ${item.raw.toFixed(1)} / 170.0 pts (${pct}%)`;
               }
             }
           }
@@ -537,10 +538,10 @@ const LongitudinalModule = (() => {
         scales: {
           y: {
             min: 0,
-            max: 45,
-            ticks: { stepSize: 5, color: textColor, font: { family: "Inter", size: 10 } },
+            max: 170,
+            ticks: { stepSize: 20, color: textColor, font: { family: "Inter", size: 10 } },
             grid: { color: gridColor },
-            title: { display: true, text: "Pontuação Global (0 a 45)", color: textColor, font: { family: "Inter", size: 11, weight: "600" } }
+            title: { display: true, text: "Pontuação Global (0 a 170)", color: textColor, font: { family: "Inter", size: 11, weight: "600" } }
           },
           x: {
             ticks: { color: textColor, font: { family: "Inter", size: 11, weight: "600" } },

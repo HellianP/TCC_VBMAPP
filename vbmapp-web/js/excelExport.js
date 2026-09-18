@@ -91,9 +91,9 @@ const ExcelModule = (() => {
     });
 
     // Title
-    ws.mergeCells("A1:J1");
+    ws.mergeCells("A1:Q1");
     const titleCell = ws.getCell("A1");
-    titleCell.value = "VB-MAPP Nível 1 — Grade Visual Colorida";
+    titleCell.value = "VB-MAPP Níveis 1, 2 e 3 — Grade Visual Colorida (170 Marcos)";
     titleCell.font = { name: "Calibri", bold: true, size: 14, color: { argb: "FF0F172A" } };
     titleCell.alignment = { horizontal: "center", vertical: "middle" };
     ws.getRow(1).height = 30;
@@ -206,7 +206,7 @@ const ExcelModule = (() => {
 
       // Calculate total
       let total = 0;
-      VB_MAPP_LEVEL1.forEach(m => {
+      VBMAPP_ALL_MILESTONES.forEach(m => {
         const s = assess.scores[m.id];
         if (s !== undefined && s !== null) total += s;
       });
@@ -253,7 +253,7 @@ const ExcelModule = (() => {
     ws.getColumn(9).width = 50;
 
     // Data rows
-    VB_MAPP_LEVEL1.forEach((milestone, idx) => {
+    VBMAPP_ALL_MILESTONES.forEach((milestone, idx) => {
       const domain = getDomainMeta(milestone.domain);
       const r = ws.getRow(idx + 2);
       r.height = 24;
@@ -395,7 +395,7 @@ const ExcelModule = (() => {
     // Total score
     let totalScore = 0;
 
-    VB_MAPP_LEVEL1.forEach((milestone, idx) => {
+    VBMAPP_ALL_MILESTONES.forEach((milestone, idx) => {
       const domain = getDomainMeta(milestone.domain);
       const score = assess.scores[milestone.id];
       const note = assess.notes[milestone.id] || "";
@@ -455,7 +455,7 @@ const ExcelModule = (() => {
     });
 
     // Total row
-    const totalRow = ws.getRow(tableStartRow + 1 + VB_MAPP_LEVEL1.length + 1);
+    const totalRow = ws.getRow(tableStartRow + 1 + VBMAPP_ALL_MILESTONES.length + 1);
     totalRow.height = 28;
     ws.mergeCells(totalRow.number, 1, totalRow.number, 3);
     const totalLabelCell = totalRow.getCell(1);
@@ -464,7 +464,7 @@ const ExcelModule = (() => {
     totalLabelCell.alignment = { horizontal: "right", vertical: "middle" };
 
     const totalValCell = totalRow.getCell(4);
-    totalValCell.value = `${totalScore.toFixed(1)} / 45.0`;
+    totalValCell.value = `${totalScore.toFixed(1)} / 170.0`;
     totalValCell.font = { name: "Calibri", bold: true, size: 12, color: { argb: hexToArgb(assess.color) } };
     totalValCell.alignment = { horizontal: "center", vertical: "middle" };
     applyBorder(totalValCell);
@@ -537,7 +537,7 @@ const ExcelModule = (() => {
 
     const patientCode = state.patient?.code || "vbmapp";
     const dateStr = new Date().toISOString().slice(0, 10);
-    const filename = `VB-MAPP_Nivel1_${patientCode}_${dateStr}.xlsx`;
+    const filename = `VB-MAPP_${patientCode}_${dateStr}.xlsx`;
 
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -621,7 +621,7 @@ const ExcelModule = (() => {
 
             // Extract scores from data table (starting at row 11)
             const tableStartRow = 11;
-            VB_MAPP_LEVEL1.forEach((milestone, mIdx) => {
+            VBMAPP_ALL_MILESTONES.forEach((milestone, mIdx) => {
               try {
                 const row = ws.getRow(tableStartRow + mIdx);
                 const scoreCell = row.getCell(4);
