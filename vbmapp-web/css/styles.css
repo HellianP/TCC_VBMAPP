@@ -486,53 +486,6 @@ body {
   z-index: 10;
 }
 
-/* ──────────────────────── Level Filter Tabs ──────────────────────── */
-.level-filter-tabs {
-  display: flex;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4) 0;
-  background: var(--bg-secondary);
-}
-
-.level-tab {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 6px 4px;
-  background: var(--bg-tertiary);
-  border: 1.5px solid var(--border-color);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition: var(--transition-fast);
-  color: var(--text-secondary);
-}
-
-.level-tab:hover {
-  border-color: var(--accent-primary);
-  color: var(--text-primary);
-}
-
-.level-tab.active {
-  background: var(--accent-primary);
-  border-color: var(--accent-primary);
-  color: #fff;
-  box-shadow: 0 2px 8px rgba(99,102,241,.3);
-}
-
-.level-tab-label {
-  font-size: 0.78rem;
-  font-weight: 700;
-  line-height: 1.1;
-}
-
-.level-tab-sub {
-  font-size: 0.65rem;
-  opacity: 0.8;
-  margin-top: 1px;
-}
-
 .mode-btn {
   flex: 1;
   padding: var(--space-2) var(--space-3);
@@ -605,18 +558,6 @@ body {
   font-size: var(--font-xs);
   font-weight: 700;
   letter-spacing: .3px;
-}
-
-.domain-level-badge {
-  display: inline-block;
-  margin-left: 6px;
-  font-size: 0.65rem;
-  font-weight: 700;
-  padding: 1px 6px;
-  border-radius: 10px;
-  background: rgba(99, 102, 241, 0.12);
-  color: var(--accent-primary);
-  vertical-align: middle;
 }
 
 .domain-chevron {
@@ -998,26 +939,13 @@ body {
 
 #vbmapp-grid {
   display: grid;
+  grid-template-columns: 36px repeat(9, 1fr);
+  grid-template-rows: repeat(5, 1fr) 32px;
   gap: 2px;
   background: var(--border-color);
   border-radius: var(--radius-sm);
-  overflow-x: auto;
+  overflow: hidden;
   border: 2px solid var(--border-color);
-  padding: 2px;
-}
-
-.matrix-block-header {
-  background: var(--bg-tertiary);
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  padding: 4px 8px;
-  border-radius: 3px;
-  margin: 4px 0 2px 0;
-  display: flex;
-  align-items: center;
-  border-left: 3px solid currentColor;
 }
 
 .grid-row-label {
@@ -1228,33 +1156,6 @@ body {
   font-weight: 800;
   letter-spacing: -1px;
   line-height: 1;
-}
-
-.score-card-right {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-}
-
-.score-breakdown {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.score-pill {
-  font-size: 0.72rem;
-  background: rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(4px);
-  padding: 2px 8px;
-  border-radius: 12px;
-  font-weight: 500;
-  letter-spacing: 0.2px;
-}
-
-.score-pill strong {
-  font-weight: 700;
 }
 
 .score-max {
@@ -4209,6 +4110,8 @@ body.tour-active {
   }
 }
 
+}
+
 @media (max-width: 480px) {
   .session-transfer-btns {
     gap: var(--space-1);
@@ -4219,4 +4122,198 @@ body.tour-active {
     min-width: 32px;
     justify-content: center;
   }
+}
+
+/* ════════════════════════════════════════════════════════════
+   VB-MAPP v3.0 — Novos Componentes (3 Níveis)
+   ════════════════════════════════════════════════════════════ */
+
+/* ── Tabs de Filtro de Nível ── */
+#level-filter-tabs {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
+  flex-shrink: 0;
+}
+
+.level-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+  cursor: pointer;
+  transition: all 0.18s ease;
+  font-family: inherit;
+  flex: 1;
+}
+
+.level-tab:hover {
+  border-color: var(--accent-primary);
+  background: var(--accent-primary)12;
+  transform: translateY(-1px);
+}
+
+.level-tab.active {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: #fff;
+  box-shadow: 0 3px 10px var(--accent-primary)50;
+}
+
+.level-tab-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+
+.level-tab-sub {
+  font-size: 9px;
+  opacity: 0.75;
+  line-height: 1;
+  font-weight: 500;
+}
+
+.level-tab.active .level-tab-sub {
+  opacity: 0.9;
+}
+
+/* ── Badge de Nível no Domínio ── */
+.domain-level-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 9px;
+  font-weight: 700;
+  background: var(--accent-primary)20;
+  color: var(--accent-primary);
+  vertical-align: middle;
+  letter-spacing: 0.03em;
+}
+
+/* ── Score Breakdown (L1 / L2 / L3) ── */
+.score-breakdown {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px var(--space-3);
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border-color);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.score-breakdown-item {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+}
+
+.score-breakdown-label {
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.score-breakdown-value {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.score-breakdown-max {
+  font-size: 9px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.score-breakdown-sep {
+  color: var(--border-color);
+  font-weight: 300;
+  font-size: 14px;
+}
+
+/* ── Cabeçalho de Bloco na Matriz (separa N1 / N2 / N3) ── */
+.matrix-block-header {
+  grid-column: 1 / -1;
+  padding: 4px 6px;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background: var(--bg-secondary);
+  border-radius: var(--radius-sm);
+  border-left: 3px solid currentColor;
+  display: flex;
+  align-items: center;
+  margin-top: 4px;
+  opacity: 0.95;
+}
+
+.matrix-block-header:first-child {
+  margin-top: 0;
+}
+
+/* ── Ajuste do grid para até 16 colunas ── */
+#vbmapp-grid {
+  grid-auto-flow: row;
+}
+
+/* ── Responsive para level-filter-tabs ── */
+@media (max-width: 600px) {
+  #level-filter-tabs {
+    gap: 3px;
+    padding: var(--space-2);
+  }
+
+  .level-tab {
+    padding: 5px 6px;
+  }
+
+  .level-tab-label {
+    font-size: 10px;
+  }
+
+  .level-tab-sub {
+    display: none;
+  }
+}
+
+/* ── Separadores de bloco na matriz longitudinal (L1/L2/L3) ── */
+.td-block-separator {
+  padding: 4px 8px;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background: var(--bg-secondary);
+  border-top: 2px solid var(--border-color);
+}
+
+.td-block-separator span {
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  background: currentColor;
+  background: transparent;
+  border-left: 3px solid currentColor;
+  padding-left: 6px;
+}
+
+/* ── Células de domínio vazio (domínio não existe neste nível) ── */
+.td-empty-domain {
+  background: var(--bg-secondary) !important;
+  opacity: 0.3;
+  cursor: default;
 }

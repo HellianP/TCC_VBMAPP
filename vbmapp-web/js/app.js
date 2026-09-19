@@ -257,9 +257,6 @@
         renderLevelFilterTabs();
         renderAccordion();
         renderMatrix();
-        if (typeof ChartModule !== "undefined") {
-          ChartModule.setLevel(state.activeLevelFilter, activeAssessment().scores, activeAssessment().color);
-        }
       });
     });
   }

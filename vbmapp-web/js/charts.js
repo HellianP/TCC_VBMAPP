@@ -1,18 +1,16 @@
 /**
- * VB-MAPP Nível 1 — Módulo de Gráficos (Chart.js)
- * Radar e Barras com atualização em tempo real
+ * VB-MAPP 3 Níveis — Módulo de Gráficos (Chart.js)
+ * Radar e Barras com atualização em tempo real — 16 domínios
  */
 
 const ChartModule = (() => {
   let chartInstance = null;
   let currentType = "radar"; // "radar" | "bar"
-  let currentLevelView = 0;   // 0 = Todos, 1 = Nível 1, 2 = Nível 2, 3 = Nível 3
 
-  // ── Helpers de Domínios Ativos ─────────────────────
-  function getActiveDomains() {
-    if (currentLevelView === 0) return VB_MAPP_DOMAINS;
-    return getDomainsForLevel(currentLevelView);
-  }
+  // ── Configuração de cores ──────────────────────────
+  const domainColors = VB_MAPP_DOMAINS.map(d => d.color);
+  const domainLabels = VB_MAPP_DOMAINS.map(d => d.abbr);
+  const domainNames = VB_MAPP_DOMAINS.map(d => d.name);
 
   // ── Helpers ──────────────────────────
   function getComputedThemeColor(varName, fallback) {
@@ -40,15 +38,10 @@ const ChartModule = (() => {
 
   // ── Dados para o gráfico ──────────────────────────
   function buildDatasets(scores, evalColor) {
-    const activeDomains = getActiveDomains();
-    const domainColors = activeDomains.map(d => d.color);
-    const domainLabels = activeDomains.map(d => d.abbr);
-    const domainNames = activeDomains.map(d => d.name);
-
+    // Exibe todos os 16 domínios no gráfico consolidado
+    const activeDomains = VB_MAPP_DOMAINS;
     const domainScores = activeDomains.map(d => {
-      const milestones = getMilestonesByDomain(d.key).filter(m =>
-        currentLevelView === 0 || m.level === currentLevelView
-      );
+      const milestones = getMilestonesByDomain(d.key);
       let total = 0;
       milestones.forEach(m => {
         const s = scores[m.id];
@@ -56,18 +49,20 @@ const ChartModule = (() => {
       });
       return total;
     });
+    const colors = activeDomains.map(d => d.color);
+    const labels = activeDomains.map(d => currentType === "bar" ? d.name : d.abbr);
 
     return {
-      labels: currentType === "bar" ? domainNames : domainLabels,
+      labels,
       datasets: [{
         label: "Escore por Domínio",
         data: domainScores,
         backgroundColor: currentType === "radar"
           ? evalColor + "40"
-          : domainColors.map(c => c + "cc"),
+          : colors.map(c => c + "cc"),
         borderColor: currentType === "radar"
           ? evalColor
-          : domainColors,
+          : colors,
         borderWidth: currentType === "radar" ? 2.5 : 2,
         pointBackgroundColor: evalColor,
         pointBorderColor: "#fff",
@@ -83,10 +78,6 @@ const ChartModule = (() => {
   function buildOptions() {
     const gridColor = getGridColor();
     const textColor = getTextColor();
-    const activeDomains = getActiveDomains();
-    const domainNames = activeDomains.map(d => d.name);
-    const maxScale = currentLevelView === 0 ? 15 : 5;
-    const step = currentLevelView === 0 ? 3 : 1;
 
     const common = {
       responsive: true,
@@ -109,16 +100,9 @@ const ChartModule = (() => {
           callbacks: {
             title: (items) => {
               const i = items[0].dataIndex;
-              return domainNames[i] || "";
+              return domainNames[i];
             },
-            label: (item) => {
-              const d = activeDomains[item.dataIndex];
-              const milestones = getMilestonesByDomain(d.key).filter(m =>
-                currentLevelView === 0 || m.level === currentLevelView
-              );
-              const maxPts = milestones.length;
-              return `Escore: ${item.raw.toFixed(1)} / ${maxPts}.0`;
-            }
+            label: (item) => `Escore: ${item.raw.toFixed(1)} / 5.0`
           }
         }
       }
@@ -131,9 +115,9 @@ const ChartModule = (() => {
           r: {
             beginAtZero: true,
             min: 0,
-            max: maxScale,
+            max: 15,
             ticks: {
-              stepSize: step,
+              stepSize: 1,
               color: textColor,
               font: { family: "Inter", size: 10 },
               backdropColor: "transparent"
@@ -163,9 +147,9 @@ const ChartModule = (() => {
       scales: {
         x: {
           beginAtZero: true,
-          max: maxScale,
+          max: 5,
           ticks: {
-            stepSize: step,
+            stepSize: 1,
             color: textColor,
             font: { family: "Inter", size: 10 }
           },
@@ -175,7 +159,7 @@ const ChartModule = (() => {
           },
           title: {
             display: true,
-            text: currentLevelView === 0 ? "Pontos (0–15)" : "Pontos (0–5)",
+            text: "Pontos (0–5)",
             color: textColor,
             font: { family: "Inter", size: 11, weight: "500" }
           }
@@ -381,7 +365,7 @@ const ChartModule = (() => {
         scales: {
           r: {
             min: 0,
-            max: 5,
+            max: 15,
             ticks: { stepSize: 1, color: "#475569", backdropColor: "#fff" },
             grid: { color: "rgba(148,163,184,.3)" },
             angleLines: { color: "rgba(148,163,184,.3)" },
@@ -441,7 +425,7 @@ const ChartModule = (() => {
         scales: {
           x: {
             min: 0,
-            max: 5,
+            max: 15,
             ticks: { stepSize: 1, color: "#475569" },
             grid: { color: "rgba(148,163,184,.2)" }
           },
@@ -503,7 +487,7 @@ const ChartModule = (() => {
           y: {
             min: 0,
             max: 170,
-            ticks: { stepSize: 20, color: "#475569", font: { family: "Inter", size: 12 } },
+            ticks: { stepSize: 5, color: "#475569", font: { family: "Inter", size: 12 } },
             grid: { color: "rgba(148,163,184,.2)" }
           },
           x: {
@@ -519,22 +503,12 @@ const ChartModule = (() => {
     return { radarImg, barsImg, timelineImg };
   }
 
-  // ── Alterar filtro de nível ───────────────
-  function setLevel(lvl, scores, evalColor) {
-    currentLevelView = lvl;
-    if (scores && evalColor) {
-      createChart(scores, evalColor);
-    }
-  }
-
   // ── API pública ──────────────────────────
   return {
     init: createChart,
     update: updateChart,
     setType,
-    setLevel,
     getType: () => currentType,
-    getLevel: () => currentLevelView,
     getChartInstance: () => chartInstance,
     generateBothChartsImages,
     generateLongitudinalChartsImages

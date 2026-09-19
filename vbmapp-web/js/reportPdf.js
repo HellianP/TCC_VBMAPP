@@ -1,5 +1,5 @@
 /**
- * VB-MAPP Nível 1 — Relatório Clínico em PDF (jsPDF)
+ * VB-MAPP 3 Níveis — Relatório Clínico em PDF (jsPDF)
  * Gera documento PDF determinístico com gráfico embutido,
  * quadro resumo, listas de habilidades e criptografia opcional.
  */
@@ -100,7 +100,7 @@ const ReportPdfModule = (() => {
 
     doc.setFontSize(FONT_SUBTITLE);
     doc.setTextColor(...COLOR_LIGHT);
-    doc.text("VB-MAPP — Níveis 1, 2 e 3 (170 Marcos)", PAGE_WIDTH / 2, 22, { align: "center" });
+    doc.text("VB-MAPP — 3 Níveis (0–48 meses)", PAGE_WIDTH / 2, 22, { align: "center" });
 
     doc.setFontSize(FONT_SMALL);
     doc.setTextColor(200, 210, 225);
@@ -502,7 +502,7 @@ const ReportPdfModule = (() => {
 
     doc.setFontSize(FONT_SUBTITLE);
     doc.setTextColor(...COLOR_LIGHT);
-    doc.text("VB-MAPP — Níveis 1, 2 e 3 (Evolução da 1ª à 4ª Avaliação)", PAGE_WIDTH / 2, 22, { align: "center" });
+    doc.text("VB-MAPP — 3 Níveis (Evolução da 1ª à 4ª Avaliação)", PAGE_WIDTH / 2, 22, { align: "center" });
 
     doc.setFontSize(FONT_SMALL);
     doc.setTextColor(200, 210, 225);
@@ -562,7 +562,7 @@ const ReportPdfModule = (() => {
 
     // Header da tabela comparativa: soma exata de 174mm (CONTENT_WIDTH)
     const summaryCols = [30, 26, 38, 26, 24, 30];
-    const summaryHeaders = ["Avaliação", "Data", "Aplicador(a)", "Escore Total", "% Global", "Ganho (Delta)"];
+    const summaryHeaders = ["Avaliação", "Data", "Aplicador(a)", "Escore Total", "% Total", "Ganho (Delta)"];
     const colX1 = [];
     let accX1 = MARGIN_LEFT;
     for (let i = 0; i < summaryCols.length; i++) {
@@ -696,7 +696,7 @@ const ReportPdfModule = (() => {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(FONT_SMALL);
     doc.setTextColor(...COLOR_WHITE);
-    doc.text("VB-MAPP — Curva de Aprendizagem & Desempenho por Domínio", MARGIN_LEFT, 9);
+    doc.text("VB-MAPP — 3 Níveis — Curva de Aprendizagem & Desempenho por Domínio", MARGIN_LEFT, 9);
     doc.setFont("helvetica", "normal");
     doc.text(`Criança: ${patient.code || "—"}`, PAGE_WIDTH - MARGIN_RIGHT, 9, { align: "right" });
 
@@ -712,7 +712,7 @@ const ReportPdfModule = (() => {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(FONT_SMALL);
     doc.setTextColor(...COLOR_ACCENT);
-    doc.text("Curva de Aprendizagem Acumulada (Trajetória dos 0 aos 170 Pontos)", MARGIN_LEFT + 4, y + 5.5);
+    doc.text("Curva de Aprendizagem Acumulada (Trajetória dos 0 aos 45 Pontos)", MARGIN_LEFT + 4, y + 5.5);
 
     if (timelineImg) {
       doc.addImage(timelineImg, "PNG", MARGIN_LEFT + 4, y + 7, CONTENT_WIDTH - 8, timelineHeight - 9);

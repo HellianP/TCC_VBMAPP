@@ -1,6 +1,6 @@
 /**
- * VB-MAPP Nível 1 — Exportação e Importação Excel (ExcelJS)
- * Exporta planilha .xlsx com grade visual, dados consolidados e avaliações individuais.
+ * VB-MAPP 3 Níveis — Exportação e Importação Excel (ExcelJS)
+ * Exporta planilha .xlsx com grade visual (170 marcos, 16 domínios), dados consolidados e avaliações individuais.
  * Importa planilha .xlsx para restaurar estado da aplicação.
  */
 
@@ -91,9 +91,9 @@ const ExcelModule = (() => {
     });
 
     // Title
-    ws.mergeCells("A1:Q1");
+    ws.mergeCells("A1:J1");
     const titleCell = ws.getCell("A1");
-    titleCell.value = "VB-MAPP Níveis 1, 2 e 3 — Grade Visual Colorida (170 Marcos)";
+    titleCell.value = "VB-MAPP 3 Níveis — Grade Visual Colorida (170 marcos)";
     titleCell.font = { name: "Calibri", bold: true, size: 14, color: { argb: "FF0F172A" } };
     titleCell.alignment = { horizontal: "center", vertical: "middle" };
     ws.getRow(1).height = 30;
@@ -106,7 +106,7 @@ const ExcelModule = (() => {
     infoCell.font = { name: "Calibri", size: 10, color: { argb: "FF475569" } };
     infoCell.alignment = { horizontal: "center" };
 
-    // Column headers: Row Label + 9 domains
+    // Column headers: Row Label + 16 domains
     const headerRow = ws.getRow(4);
     headerRow.height = 24;
     const headers = ["Marco", ...VB_MAPP_DOMAINS.map(d => d.abbr)];
@@ -120,7 +120,7 @@ const ExcelModule = (() => {
     ws.getColumn(1).width = 8;
     for (let c = 2; c <= 10; c++) ws.getColumn(c).width = 12;
 
-    // Grid rows: 5M → 1M
+    // Grid rows: 15M → 1M (3 blocos)
     for (let row = 5; row >= 1; row--) {
       const wsRow = ws.getRow(4 + (5 - row) + 1); // rows 5,6,7,8,9
       wsRow.height = 28;
@@ -349,7 +349,7 @@ const ExcelModule = (() => {
     // Header metadata
     ws.mergeCells("A1:F1");
     const titleCell = ws.getCell("A1");
-    titleCell.value = `VB-MAPP Nível 1 — ${label}`;
+    titleCell.value = `VB-MAPP 3 Níveis — ${label}`;
     titleCell.font = { name: "Calibri", bold: true, size: 14, color: { argb: hexToArgb(assess.color) } };
     titleCell.alignment = { horizontal: "center" };
     ws.getRow(1).height = 30;
@@ -484,7 +484,7 @@ const ExcelModule = (() => {
     } = options;
 
     const workbook = new ExcelJS.Workbook();
-    workbook.creator = "VB-MAPP Nível 1 — Avaliação Digital";
+    workbook.creator = "VB-MAPP 3 Níveis — Avaliação Digital";
     workbook.created = new Date();
     workbook.modified = new Date();
 
@@ -537,7 +537,7 @@ const ExcelModule = (() => {
 
     const patientCode = state.patient?.code || "vbmapp";
     const dateStr = new Date().toISOString().slice(0, 10);
-    const filename = `VB-MAPP_${patientCode}_${dateStr}.xlsx`;
+    const filename = `VB-MAPP_Nivel1_${patientCode}_${dateStr}.xlsx`;
 
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -665,7 +665,7 @@ const ExcelModule = (() => {
                 };
               }
 
-              VB_MAPP_LEVEL1.forEach((milestone, mIdx) => {
+              VBMAPP_ALL_MILESTONES.forEach((milestone, mIdx) => {
                 try {
                   const row = consolidatedWs.getRow(mIdx + 2);
                   for (let ei = 0; ei < 4; ei++) {
