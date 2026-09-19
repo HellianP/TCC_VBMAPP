@@ -257,6 +257,7 @@
         renderLevelFilterTabs();
         renderAccordion();
         renderMatrix();
+        updateScoreCard();
       });
     });
   }
@@ -667,13 +668,38 @@
   //  RENDERIZAÇÃO — Score Card & Domain Badges
   // ═══════════════════════════════════════════════════════════
   function updateScoreCard() {
-    const el = $("#totalScore");
-    if (el) el.textContent = getTotalScore().toFixed(1);
-    // Sub-totais por nível
-    const l1El = $("#scoreL1"), l2El = $("#scoreL2"), l3El = $("#scoreL3");
-    if (l1El) l1El.textContent = getLevelScore(1).toFixed(1);
-    if (l2El) l2El.textContent = getLevelScore(2).toFixed(1);
-    if (l3El) l3El.textContent = getLevelScore(3).toFixed(1);
+    const filter = state.activeLevelFilter;
+    const levelMax   = { 1: 45, 2: 60, 3: 65 };
+    const levelLabel = { 1: "Nível 1", 2: "Nível 2", 3: "Nível 3" };
+
+    const totalEl    = $("#totalScore");
+    const maxEl      = $(".score-max");
+    const labelEl    = $(".score-card-label");
+    const sublabelEl = $(".score-card-sublabel");
+    const breakdownEl = $(".score-breakdown");
+
+    if (filter === 0) {
+      // Modo TODOS: exibe total 0–170 + breakdown
+      if (totalEl)    totalEl.textContent    = getTotalScore().toFixed(1);
+      if (maxEl)      maxEl.textContent      = "/ 170.0";
+      if (labelEl)    labelEl.textContent    = "Escore Total";
+      if (sublabelEl) sublabelEl.textContent = "Avaliação Ativa";
+      if (breakdownEl) breakdownEl.style.display = "";
+
+      const l1El = $("#scoreL1"), l2El = $("#scoreL2"), l3El = $("#scoreL3");
+      if (l1El) l1El.textContent = getLevelScore(1).toFixed(1);
+      if (l2El) l2El.textContent = getLevelScore(2).toFixed(1);
+      if (l3El) l3El.textContent = getLevelScore(3).toFixed(1);
+    } else {
+      // Modo NÍVEL ESPECÍFICO: exibe apenas escore do nível selecionado
+      const score = getLevelScore(filter);
+      const max   = levelMax[filter];
+      if (totalEl)    totalEl.textContent    = score.toFixed(1);
+      if (maxEl)      maxEl.textContent      = `/ ${max}.0`;
+      if (labelEl)    labelEl.textContent    = `Escore — ${levelLabel[filter]}`;
+      if (sublabelEl) sublabelEl.textContent = "Avaliação Ativa";
+      if (breakdownEl) breakdownEl.style.display = "none";
+    }
   }
 
   function updateDomainBadges() {
