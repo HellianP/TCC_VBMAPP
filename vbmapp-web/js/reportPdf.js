@@ -77,7 +77,7 @@ const ReportPdfModule = (() => {
   // ═══════════════════════════════════════════════════════════
   //  RENDERIZAÇÃO DE UMA AVALIAÇÃO INDIVIDUAL NO PDF
   // ═══════════════════════════════════════════════════════════
-  function renderSingleEvaluation(doc, state, evalIndex, isFirstEval) {
+  function renderSingleEvaluation(doc, state, evalIndex, isFirstEval, timerData = {}) {
     const assess = state.assessments[evalIndex];
     const evalLabels = ["1ª Avaliação", "2ª Avaliação", "3ª Avaliação", "4ª Avaliação"];
 
@@ -332,6 +332,149 @@ const ReportPdfModule = (() => {
       });
     }
 
+    // ── REGISTROS DE OBSERVAÇÃO CRONOMETRADA (TIMERS) ───────────
+    const timedEntries = [];
+    VBMAPP_ALL_MILESTONES.forEach(milestone => {
+      if (milestone.toTime) {
+        const t = (timerData && timerData[milestone.id]) ? timerData[milestone.id] : null;
+        const elapsed = t ? Math.max(0, t.elapsed || 0) : 0;
+        const remaining = t ? Math.max(0, t.remaining || 0) : null;
+        const score = assess.scores[milestone.id];
+        timedEntries.push({
+          milestone,
+          domain: getDomainMeta(milestone.domain),
+          toTime: milestone.toTime,
+          elapsed,
+          remaining,
+          total: t ? t.total : 0,
+          score,
+          wasTimed: elapsed > 0
+        });
+      }
+    });
+
+    if (timedEntries.length > 0) {
+      y = checkPageBreak(doc, y, 25);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(FONT_SECTION);
+      doc.setTextColor(...COLOR_PRIMARY);
+      doc.text("Registros de Observação Cronometrada", MARGIN_LEFT, y);
+      y += 2;
+
+      doc.setDrawColor(...COLOR_ACCENT);
+      doc.setLineWidth(0.5);
+      doc.line(MARGIN_LEFT, y, MARGIN_LEFT + 60, y);
+      y += 5;
+
+      // Cabeçalho da Tabela
+      y = checkPageBreak(doc, y, 14);
+      const colMarcoW = 28;
+      const colHabW = 62;
+      const colPrevistoW = 26;
+      const colRegW = 28;
+      const colStatusW = 30;
+
+      doc.setFillColor(...COLOR_LIGHT);
+      doc.rect(MARGIN_LEFT, y, CONTENT_WIDTH, 6.5, "F");
+      doc.setDrawColor(...COLOR_BORDER);
+      doc.setLineWidth(0.2);
+      doc.rect(MARGIN_LEFT, y, CONTENT_WIDTH, 6.5, "S");
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(FONT_TINY);
+      doc.setTextColor(...COLOR_PRIMARY);
+
+      let hx = MARGIN_LEFT + 2;
+      doc.text("MARCO", hx, y + 4.5);
+      hx += colMarcoW;
+      doc.text("HABILIDADE / CRITÉRIO", hx, y + 4.5);
+      hx += colHabW;
+      doc.text("PREVISTO", hx + colPrevistoW / 2, y + 4.5, { align: "center" });
+      hx += colPrevistoW;
+      doc.text("REGISTRADO", hx + colRegW / 2, y + 4.5, { align: "center" });
+      hx += colRegW;
+      doc.text("STATUS", hx + colStatusW / 2, y + 4.5, { align: "center" });
+
+      y += 6.5;
+
+      timedEntries.forEach(entry => {
+        let regTimeStr = "—";
+        let statusStr = "Não acionado";
+        let statusRgb = COLOR_SECONDARY;
+
+        if (entry.wasTimed) {
+          const m = Math.floor(entry.elapsed / 60);
+          const s = Math.floor(entry.elapsed % 60);
+          regTimeStr = s === 0 ? `${m} min` : `${m}m ${s.toString().padStart(2, "0")}s`;
+
+          if (entry.remaining !== null && entry.remaining <= 0) {
+            statusStr = "✓ Concluído";
+            statusRgb = COLOR_SUCCESS;
+          } else {
+            statusStr = "⏱ Parcial";
+            statusRgb = COLOR_WARNING;
+          }
+        }
+
+        const titleLines = doc.splitTextToSize(entry.milestone.title, colHabW - 4);
+        const rowHeight = Math.max(7, titleLines.length * 3.8 + 2.5);
+
+        y = checkPageBreak(doc, y, rowHeight + 2);
+
+        // Fundo com destaque suave se o cronômetro foi acionado no navegador
+        if (entry.wasTimed) {
+          doc.setFillColor(245, 247, 255);
+          doc.rect(MARGIN_LEFT, y, CONTENT_WIDTH, rowHeight, "F");
+        }
+
+        doc.setDrawColor(...COLOR_BORDER);
+        doc.setLineWidth(0.15);
+        doc.rect(MARGIN_LEFT, y, CONTENT_WIDTH, rowHeight, "S");
+
+        // Marco e Domínio
+        let rx = MARGIN_LEFT + 2;
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(FONT_TINY);
+        const domColor = hexToRgb(entry.domain.color);
+        doc.setTextColor(...domColor);
+        doc.text(`${entry.domain.abbr} ${entry.milestone.number}M`, rx, y + 4.2);
+
+        // Título / Habilidade
+        rx += colMarcoW;
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(...COLOR_PRIMARY);
+        titleLines.forEach((tLine, idx) => {
+          doc.text(tLine, rx, y + 4.2 + (idx * 3.8));
+        });
+
+        // Tempo Previsto
+        rx += colHabW;
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(...COLOR_SECONDARY);
+        doc.text(entry.toTime, rx + colPrevistoW / 2, y + 4.2, { align: "center" });
+
+        // Tempo Registrado no Navegador
+        rx += colPrevistoW;
+        if (entry.wasTimed) {
+          doc.setFont("helvetica", "bold");
+          doc.setTextColor(...COLOR_PRIMARY);
+        } else {
+          doc.setFont("helvetica", "normal");
+          doc.setTextColor(...COLOR_SECONDARY);
+        }
+        doc.text(regTimeStr, rx + colRegW / 2, y + 4.2, { align: "center" });
+
+        // Status
+        rx += colRegW;
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(...statusRgb);
+        doc.text(statusStr, rx + colStatusW / 2, y + 4.2, { align: "center" });
+
+        y += rowHeight;
+      });
+      y += 4;
+    }
+
     return y;
   }
 
@@ -348,7 +491,7 @@ const ReportPdfModule = (() => {
       evalIndices = [idx];
     }
 
-    const { password = "" } = options;
+    const { password = "", timerData = {} } = options;
 
     // Create jsPDF instance with optional encryption
     const jsPDFClass = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
@@ -374,7 +517,7 @@ const ReportPdfModule = (() => {
 
     // Gerar seção para cada avaliação selecionada
     evalIndices.forEach((evalIdx, i) => {
-      renderSingleEvaluation(doc, state, evalIdx, i === 0);
+      renderSingleEvaluation(doc, state, evalIdx, i === 0, timerData);
     });
 
     // ── NOTA DE RODAPÉ (última página) ──────────────────────────

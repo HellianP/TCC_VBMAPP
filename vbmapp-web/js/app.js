@@ -1181,7 +1181,8 @@
             const password = $("#pdfPassword")?.value || "";
             const filename = ReportPdfModule.generatePdfReport(state, {
               evalIndices: selectedIndices,
-              password: password
+              password: password,
+              timerData: window.__vbmapp_getTimers ? window.__vbmapp_getTimers() : {}
             });
             showToast(`Relatório PDF gerado: ${filename}`, "success");
           } catch (err) {
@@ -1314,6 +1315,22 @@
   /** Retorna cópia do estado atual para exportação */
   window.__vbmapp_getState = function() {
     return state;
+  };
+
+  /** Retorna snapshot dos timers (tempo restante e total) para o relatório PDF */
+  window.__vbmapp_getTimers = function() {
+    const snapshot = {};
+    Object.keys(timers).forEach(id => {
+      const t = timers[id];
+      if (t) {
+        snapshot[id] = {
+          total:     t.total,
+          remaining: t.remaining,
+          elapsed:   t.total - t.remaining
+        };
+      }
+    });
+    return snapshot;
   };
 
   /**
