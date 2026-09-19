@@ -938,9 +938,16 @@ body {
 }
 
 #vbmapp-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow: hidden;
+}
+
+/* Cada nível é um sub-grid independente */
+.matrix-level-block {
   display: grid;
-  grid-template-columns: 36px repeat(9, 1fr);
-  grid-template-rows: repeat(5, 1fr) 32px;
+  /* grid-template-columns definido inline pelo JS */
   gap: 2px;
   background: var(--border-color);
   border-radius: var(--radius-sm);
@@ -1335,8 +1342,8 @@ body {
     border-bottom: 2px solid var(--border-color);
   }
 
-  #vbmapp-grid {
-    grid-template-columns: 30px repeat(9, 1fr);
+  .matrix-level-block {
+    grid-template-columns: 30px repeat(auto-fill, 1fr);
   }
 
   .grid-cell {
@@ -1479,8 +1486,8 @@ body {
     border-radius: var(--radius-md);
   }
 
-  #vbmapp-grid {
-    grid-template-columns: 26px repeat(9, 1fr);
+  .matrix-level-block {
+    gap: 1px;
   }
 
   .grid-col-label {
@@ -1600,8 +1607,7 @@ body {
   }
 
   /* Matrix smaller */
-  #vbmapp-grid {
-    grid-template-columns: 22px repeat(9, 1fr);
+  .matrix-level-block {
     gap: 1px;
   }
 
@@ -1732,9 +1738,8 @@ body {
     padding: var(--space-2) var(--space-2);
   }
 
-  #vbmapp-grid {
-    grid-template-columns: 18px repeat(9, 1fr);
-  }
+  /* matrix-level-block: label column é definido inline *
+     Apenas reduzimos gap e paddings já cobertos acima */
 
   .grid-cell {
     min-height: 24px;
@@ -4266,10 +4271,7 @@ body.tour-active {
   margin-top: 0;
 }
 
-/* ── Ajuste do grid para até 16 colunas ── */
-#vbmapp-grid {
-  grid-auto-flow: row;
-}
+
 
 /* ── Responsive para level-filter-tabs ── */
 @media (max-width: 600px) {

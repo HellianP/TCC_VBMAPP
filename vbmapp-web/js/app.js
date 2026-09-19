@@ -495,49 +495,55 @@
   //  RENDERIZAÇÃO — Matriz VB-MAPP
   // ═══════════════════════════════════════════════════════════
   function renderMatrix() {
-    const grid = $("#vbmapp-grid");
-    if (!grid) return;
-    grid.innerHTML = "";
+    const wrapper = $("#vbmapp-grid");
+    if (!wrapper) return;
+    wrapper.innerHTML = "";
 
     // Definir quais níveis exibir
     const levelsToShow = state.activeLevelFilter === 0
-      ? [3, 2, 1]   // 3 blocos empilhados (L3 topo, L2 centro, L1 base)
+      ? [3, 2, 1]   // L3 topo, L2 centro, L1 base
       : [state.activeLevelFilter];
 
+    const levelNames  = { 1: "Nível 1 (0–18m)", 2: "Nível 2 (18–30m)", 3: "Nível 3 (30–48m)" };
+    const levelColors = { 1: "#6366f1", 2: "#a855f7", 3: "#34d399" };
+    const rowRange    = { 1: [5, 1], 2: [10, 6], 3: [15, 11] };
+
     levelsToShow.forEach(lvl => {
-      const levelDomains = getDomainsForLevel(lvl).filter(d => d.levels && d.levels.includes(lvl));
-      const levelNames = { 1: "Nível 1 (0–18m)", 2: "Nível 2 (18–30m)", 3: "Nível 3 (30–48m)" };
-      const levelColors = { 1: "#6366f1", 2: "#a855f7", 3: "#34d399" };
-      const rowStart = lvl === 1 ? 1 : lvl === 2 ? 6 : 11;
-      const rowEnd = lvl === 1 ? 5 : lvl === 2 ? 10 : 15;
-      const gridCols = levelDomains.length + 1; // +1 para rótulo da linha
+      const levelDomains = VB_MAPP_DOMAINS.filter(d => d.levels && d.levels.includes(lvl));
+      const [rowEnd, rowStart] = rowRange[lvl];
+      const numCols = levelDomains.length + 1; // +1 para label de linha
+
+      // ── Container do bloco (grid independente por nível) ──
+      const block = document.createElement("div");
+      block.className = "matrix-level-block";
+      block.style.gridTemplateColumns = `36px repeat(${levelDomains.length}, 1fr)`;
 
       // Cabeçalho do bloco (span completo)
       const blockHeader = document.createElement("div");
       blockHeader.className = "matrix-block-header";
-      blockHeader.style.gridColumn = `1 / span ${gridCols}`;
+      blockHeader.style.gridColumn = `1 / span ${numCols}`;
       blockHeader.innerHTML = `<span style="color:${levelColors[lvl]}">${levelNames[lvl]}</span>`;
-      grid.appendChild(blockHeader);
+      block.appendChild(blockHeader);
 
-      // Coluna de labels de domínio no topo do bloco
+      // Labels de domínio
       const cornerTop = document.createElement("div");
       cornerTop.className = "grid-corner grid-row-label";
-      grid.appendChild(cornerTop);
+      block.appendChild(cornerTop);
       levelDomains.forEach(domain => {
         const label = document.createElement("div");
         label.className = "grid-col-label";
         label.textContent = domain.abbr;
         label.title = domain.name;
         label.style.color = domain.color;
-        grid.appendChild(label);
+        block.appendChild(label);
       });
 
-      // Linhas de marcos (rowEnd → rowStart, de cima para baixo)
+      // Linhas de marcos
       for (let row = rowEnd; row >= rowStart; row--) {
         const rowLabel = document.createElement("div");
         rowLabel.className = "grid-row-label";
         rowLabel.textContent = `${row}M`;
-        grid.appendChild(rowLabel);
+        block.appendChild(rowLabel);
 
         levelDomains.forEach(domain => {
           const milestoneId = `${domain.key}_${row}m`;
@@ -548,21 +554,14 @@
           cell.title = `${domain.name} — ${row}M`;
           applyScoreToCell(cell, milestoneId);
           cell.addEventListener("click", () => { cycleScore(milestoneId); });
-          grid.appendChild(cell);
+          block.appendChild(cell);
         });
       }
-    });
 
-    // Ajustar grid-template-columns dinamicamente
-    const maxCols = state.activeLevelFilter === 0
-      ? Math.max(
-          getDomainsForLevel(1).filter(d => d.levels.includes(1)).length,
-          getDomainsForLevel(2).filter(d => d.levels.includes(2)).length,
-          getDomainsForLevel(3).filter(d => d.levels.includes(3)).length
-        ) + 1
-      : getDomainsForLevel(state.activeLevelFilter).filter(d => d.levels.includes(state.activeLevelFilter)).length + 1;
-    grid.style.gridTemplateColumns = `repeat(${maxCols}, 1fr)`;
+      wrapper.appendChild(block);
+    });
   }
+
 
   function applyScoreToCell(cell, milestoneId) {
     const score = activeAssessment().scores[milestoneId];

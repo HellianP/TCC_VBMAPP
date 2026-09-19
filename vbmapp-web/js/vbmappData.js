@@ -2984,9 +2984,9 @@ const VB_MAPP_LEVEL3 = [
 //  COLEÇÃO COMPLETA — Todos os 170 marcos
 // ──────────────────────────────────────────────────────────
 const VBMAPP_ALL_MILESTONES = [
-  ...VB_MAPP_LEVEL1,
-  ...VB_MAPP_LEVEL2,
-  ...VB_MAPP_LEVEL3
+  ...VB_MAPP_LEVEL1.map(m => ({ ...m, level: 1 })),
+  ...VB_MAPP_LEVEL2.map(m => ({ ...m, level: 2 })),
+  ...VB_MAPP_LEVEL3.map(m => ({ ...m, level: 3 }))
 ];
 
 // ──────────────────────────────────────────────────────────
