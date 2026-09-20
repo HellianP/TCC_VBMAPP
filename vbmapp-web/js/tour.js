@@ -42,7 +42,7 @@ const TourModule = (() => {
     {
       target: "#master-tabs",
       title: "📋 Navegação Principal",
-      text: "As 3 áreas principais do sistema:<br>• <strong>Avaliação Ativa</strong> — preenchimento dos marcos<br>• <strong>Visão Longitudinal</strong> — comparação entre avaliações<br>• <strong>Exportar / Importar</strong> — gerar PDF, Excel ou importar dados",
+      text: "As 4 áreas principais do sistema:<br>• <strong>Avaliação Ativa</strong> — preenchimento dos marcos<br>• <strong>Visão Longitudinal</strong> — comparação entre avaliações<br>• <strong>Áudio</strong> — ditado por voz e gravador de sessão<br>• <strong>Exportar / Importar</strong> — gerar PDF, Excel ou importar dados",
       position: "bottom"
     },
     {
@@ -82,6 +82,12 @@ const TourModule = (() => {
     },
     {
       target: '.master-tab[data-tab="2"]',
+      title: "🎤 Áudio da Sessão — Novo!",
+      text: "Funcionalidade exclusiva da v4.0:<br>• <strong>Ditado por Voz</strong> — transcreve sua fala diretamente nas observações, sem salvar arquivo de áudio<br>• <strong>Gravador de Sessão</strong> — grava amostras de áudio como evidência clínica<br>• Nos cards de cada marco, também há botões individuais de <strong>Ditar</strong> e <strong>Gravar</strong>",
+      position: "bottom"
+    },
+    {
+      target: '.master-tab[data-tab="3"]',
       title: "📤 Exportar / Importar",
       text: "Gere relatórios profissionais:<br>• <strong>Planilha Excel</strong> — com abas selecionáveis e senha opcional<br>• <strong>Relatório Clínico PDF</strong> — análise descritiva da avaliação ativa<br>• <strong>Relatório Longitudinal PDF</strong> — evolução temporal com gráficos<br>• <strong>Importar</strong> — carregue dados de um Excel anterior",
       position: "bottom"

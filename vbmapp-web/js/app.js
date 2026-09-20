@@ -949,9 +949,35 @@
         $$(".master-tab").forEach(t => t.classList.toggle("active", parseInt(t.dataset.tab, 10) === tabIndex));
         $$(".tab-panel").forEach((p, i) => p.classList.toggle("active", i === tabIndex));
 
-        // Se alternou para a Aba 1 (Visão Longitudinal), atualiza os dados
+        // Aba 1: Visão Longitudinal
         if (tabIndex === 1 && typeof LongitudinalModule !== "undefined") {
           LongitudinalModule.update(state);
+        }
+        // Aba 2: Áudio — inicializa se necessário
+        if (tabIndex === 2 && typeof AudioManager !== "undefined") {
+          AudioManager.renderSessionAudios(state.activeAssessment).then(results => {
+            const audioList = document.getElementById("sessionAudioList");
+            if (!audioList || !results || !results.length) return;
+            // Limpa o estado vazio e adiciona players
+            const emptyState = audioList.querySelector(".audio-empty-state");
+            if (emptyState && results.length > 0) emptyState.remove();
+            if (!audioList.querySelector(".audio-session-list-title") && results.length > 0) {
+              const title = document.createElement("p");
+              title.className = "audio-session-list-title";
+              title.textContent = "📂 Gravações desta sessão";
+              audioList.prepend(title);
+            }
+            results.forEach(({ html, key }) => {
+              if (audioList.querySelector(`[data-audio-key="${key}"]`)) return;
+              const wrapper = document.createElement("div");
+              wrapper.innerHTML = html;
+              audioList.appendChild(wrapper.firstElementChild);
+              AudioManager.bindPlayer(audioList, key, () => {
+                const card = audioList.querySelector(`[data-audio-key="${key}"]`);
+                if (card) card.remove();
+              });
+            });
+          }).catch(() => {});
         }
 
         debounceSave();

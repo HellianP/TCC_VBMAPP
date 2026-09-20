@@ -779,10 +779,18 @@ body {
   color: #047857;
 }
 
+[data-theme="dark"] .criteria-score-tag.tag-0,
 @media (prefers-color-scheme: dark) {
-  .criteria-score-tag.tag-0 { background: rgba(239,68,68,.15); }
-  .criteria-score-tag.tag-05 { background: rgba(245,158,11,.15); }
-  .criteria-score-tag.tag-1 { background: rgba(16,185,129,.15); }
+  :root:not([data-theme="light"]) .criteria-score-tag.tag-0 { background: rgba(239,68,68,.15); }
+}
+[data-theme="dark"] .criteria-score-tag.tag-0 { background: rgba(239,68,68,.15); }
+[data-theme="dark"] .criteria-score-tag.tag-05 { background: rgba(245,158,11,.15); }
+[data-theme="dark"] .criteria-score-tag.tag-1 { background: rgba(16,185,129,.15); }
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .criteria-score-tag.tag-0 { background: rgba(239,68,68,.15); }
+  :root:not([data-theme="light"]) .criteria-score-tag.tag-05 { background: rgba(245,158,11,.15); }
+  :root:not([data-theme="light"]) .criteria-score-tag.tag-1 { background: rgba(16,185,129,.15); }
 }
 
 .criteria-desc {
@@ -4730,3 +4738,232 @@ body.tour-active {
   }
 }
 
+
+/* ═══════════════════════════════════════════════════════════
+   ABA DEDICADA DE ÁUDIO — Estilos da Página
+   VB-MAPP v4.0
+   ═══════════════════════════════════════════════════════════ */
+
+.audio-tab-page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: var(--space-6);
+}
+
+/* Hero da aba */
+.audio-tab-hero {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-6);
+  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 60%, #ec4899 100%);
+  border-radius: var(--radius-lg);
+  margin-bottom: var(--space-6);
+  box-shadow: 0 8px 32px rgba(99, 102, 241, .25);
+  position: relative;
+  overflow: hidden;
+}
+
+.audio-tab-hero::after {
+  content: "";
+  position: absolute;
+  right: -40px; top: -40px;
+  width: 200px; height: 200px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.06);
+  pointer-events: none;
+}
+
+.audio-tab-hero-icon {
+  font-size: 3rem;
+  flex-shrink: 0;
+  filter: drop-shadow(0 4px 8px rgba(0,0,0,.2));
+}
+
+.audio-tab-hero-title {
+  font-size: var(--font-xl);
+  font-weight: 800;
+  color: #fff;
+  margin-bottom: var(--space-1);
+}
+
+.audio-tab-hero-desc {
+  font-size: var(--font-sm);
+  color: rgba(255,255,255,.85);
+  line-height: 1.5;
+}
+
+/* Grid de cards de feature */
+.audio-tab-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-5);
+  margin-bottom: var(--space-5);
+}
+
+@media (max-width: 700px) {
+  .audio-tab-grid { grid-template-columns: 1fr; }
+  .audio-tab-page { padding: var(--space-4); }
+  .audio-tab-hero { flex-direction: column; text-align: center; padding: var(--space-4); gap: var(--space-3); }
+}
+
+/* Cards de feature */
+.audio-feature-card {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+  position: relative;
+  overflow: hidden;
+}
+
+.audio-feature-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
+}
+
+.audio-feature-card::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+/* Card ditado: faixa roxa */
+.audio-feature-card:first-child::before {
+  background: linear-gradient(90deg, #6366f1, #8b5cf6);
+}
+/* Card gravação: faixa vermelha */
+.audio-feature-card:last-child::before {
+  background: linear-gradient(90deg, #ef4444, #f97316);
+}
+
+.audio-feature-card-header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.audio-feature-icon {
+  font-size: 2rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.audio-feature-title {
+  font-size: var(--font-lg);
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: var(--space-1);
+}
+
+.audio-feature-desc {
+  font-size: var(--font-sm);
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+/* Nota de compatibilidade */
+.audio-compat-note {
+  font-size: var(--font-xs);
+  color: var(--text-tertiary);
+  font-style: italic;
+  margin-top: auto;
+  padding-top: var(--space-2);
+  border-top: 1px dashed var(--border-light);
+}
+
+/* Estado vazio da lista de gravações */
+.audio-empty-state {
+  font-size: var(--font-sm);
+  color: var(--text-tertiary);
+  text-align: center;
+  padding: var(--space-4);
+  border: 2px dashed var(--border-color);
+  border-radius: var(--radius-md);
+  margin-top: var(--space-2);
+  line-height: 1.5;
+}
+
+/* Caixa de dica no rodapé da aba */
+.audio-tab-info-box {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: rgba(99,102,241,.07);
+  border: 1px solid rgba(99,102,241,.18);
+  border-radius: var(--radius-md);
+  font-size: var(--font-sm);
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.audio-tab-info-icon {
+  font-size: 1.2rem;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+/* Dark mode para aba de áudio */
+[data-theme="dark"] .audio-feature-card {
+  background: var(--bg-secondary);
+}
+[data-theme="dark"] .audio-tab-info-box {
+  background: rgba(99,102,241,.1);
+  border-color: rgba(99,102,241,.25);
+}
+[data-theme="dark"] .audio-empty-state {
+  border-color: var(--border-color);
+  color: var(--text-tertiary);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   CORREÇÕES DARK MODE — Elementos que não respondiam ao toggle
+   ═══════════════════════════════════════════════════════════ */
+
+/* Timer container */
+[data-theme="dark"] .timer-container {
+  background: rgba(99,102,241,.1);
+  border-color: rgba(99,102,241,.2);
+}
+
+/* Level filter tabs */
+[data-theme="dark"] .level-tab {
+  background: var(--bg-secondary);
+  border-color: var(--border-color);
+  color: var(--text-secondary);
+}
+[data-theme="dark"] .level-tab.active {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: #fff;
+}
+
+/* Export panel inputs */
+[data-theme="dark"] .password-input-wrap input,
+[data-theme="dark"] .password-toggle-btn {
+  background: var(--bg-secondary);
+}
+
+/* Tour tooltip dark mode (adicional) */
+[data-theme="dark"] .tour-tooltip {
+  background: var(--bg-secondary);
+  border-color: var(--border-color);
+  color: var(--text-primary);
+}
+
+/* Milestone audio toolbar on dark */
+[data-theme="dark"] .milestone-audio-toolbar {
+  border-top-color: var(--border-color);
+}
+[data-theme="dark"] .audio-btn {
+  background: var(--bg-secondary);
+  border-color: var(--border-color);
+}

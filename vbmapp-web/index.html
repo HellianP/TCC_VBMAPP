@@ -101,7 +101,6 @@
     </div>
   </nav>
 
-  <!-- ═══════════════════ MASTER TABS ═══════════════════ -->
   <nav id="master-tabs">
     <button class="master-tab active" data-tab="0">
       <span class="tab-icon">📋</span> Avaliação Ativa
@@ -110,6 +109,9 @@
       <span class="tab-icon">📊</span> Visão Longitudinal
     </button>
     <button class="master-tab" data-tab="2">
+      <span class="tab-icon">🎤</span> Áudio
+    </button>
+    <button class="master-tab" data-tab="3">
       <span class="tab-icon">📤</span> Exportar / Importar
     </button>
   </nav>
@@ -132,54 +134,6 @@
           <div id="level-filter-tabs" aria-label="Filtrar por nível VB-MAPP">
             <!-- Gerado dinamicamente por app.js -->
           </div>
-
-          <!-- ═══ CENTRAL DE ÁUDIO DA SESSÃO ═══ -->
-          <div class="audio-session-panel" id="audioSessionPanel" aria-label="Central de Áudio da Sessão">
-            <div class="audio-session-header">
-              <span class="audio-session-icon">🎙️</span>
-              <span class="audio-session-title">Central de Áudio da Sessão</span>
-              <span class="audio-session-badge" id="audioSessionBadge">v4.0</span>
-            </div>
-
-            <!-- Controles: Ditado e Gravação -->
-            <div class="audio-controls-bar">
-              <!-- Ditado por voz (transcrição sem salvar arquivo) -->
-              <button class="audio-btn audio-btn-dictate" id="btnSessionDictate" title="Iniciar ditado por voz: fale e o texto é digitado automaticamente no campo abaixo">
-                <span class="btn-icon">🎤</span>
-                <span class="btn-label">Ditar Observação</span>
-              </button>
-
-              <!-- Gravação real de áudio -->
-              <button class="audio-btn audio-btn-record" id="btnSessionRecord" title="Gravar áudio da sessão (salvo localmente no navegador)">
-                <span class="btn-icon"></span>
-                <span class="btn-label">Gravar Sessão</span>
-              </button>
-
-              <!-- Timer de gravação -->
-              <span class="audio-rec-timer" id="sessionRecTimer">00:00</span>
-            </div>
-
-            <!-- Barra de status -->
-            <div class="audio-status-bar" id="audioStatusBar">
-              <span class="audio-status-dot" id="audioStatusDot"></span>
-              <span id="audioStatusText">Pronto. Clique em "Ditar Observação" para transcrever voz, ou "Gravar Sessão" para capturar áudio.</span>
-            </div>
-
-            <!-- Textarea de ditado da sessão -->
-            <textarea
-              class="audio-session-textarea"
-              id="sessionDictateArea"
-              placeholder="Observações gerais da sessão (ditadas por voz ou digitadas manualmente)…"
-              rows="3"
-              aria-label="Observações gerais da sessão por voz"
-            ></textarea>
-
-            <!-- Lista de gravações de áudio da sessão -->
-            <div class="audio-session-list" id="sessionAudioList">
-              <!-- Players inseridos dinamicamente pelo audioManager.js -->
-            </div>
-          </div>
-          <!-- ═══ FIM CENTRAL DE ÁUDIO ═══ -->
 
           <div id="domains-accordion">
             <!-- Gerado dinamicamente por app.js -->
@@ -374,7 +328,86 @@
       </div>
     </section>
 
-    <!-- ────── Aba 2: Exportar / Importar ────── -->
+    <!-- ────── Aba 2: Áudio da Sessão ────── -->
+    <section id="tab-audio" class="tab-panel">
+      <div class="audio-tab-page">
+
+        <!-- Hero da Aba -->
+        <div class="audio-tab-hero">
+          <span class="audio-tab-hero-icon">🎙️</span>
+          <div>
+            <h2 class="audio-tab-hero-title">Central de Áudio da Sessão</h2>
+            <p class="audio-tab-hero-desc">Registre observações clínicas por voz ou grave amostras de áudio para evidência — tudo salvo localmente, sem enviar dados à internet.</p>
+          </div>
+        </div>
+
+        <div class="audio-tab-grid">
+
+          <!-- Card: Ditado por Voz -->
+          <div class="audio-feature-card">
+            <div class="audio-feature-card-header">
+              <span class="audio-feature-icon">🎤</span>
+              <div>
+                <h3 class="audio-feature-title">Ditado por Voz</h3>
+                <p class="audio-feature-desc">Transcreve sua fala diretamente no campo de texto <strong>sem salvar nenhum arquivo de áudio</strong>. Instantâneo, leve e gratuito.</p>
+              </div>
+            </div>
+            <div class="audio-controls-bar">
+              <button class="audio-btn audio-btn-dictate" id="btnSessionDictate" title="Iniciar ditado por voz">
+                <span class="btn-icon">🎤</span>
+                <span class="btn-label">Ditar Observação</span>
+              </button>
+              <span class="audio-rec-timer" id="sessionRecTimer"></span>
+            </div>
+            <div class="audio-status-bar" id="audioStatusBar">
+              <span class="audio-status-dot" id="audioStatusDot"></span>
+              <span id="audioStatusText">Pronto. Clique em "Ditar Observação" e fale.</span>
+            </div>
+            <textarea
+              class="audio-session-textarea"
+              id="sessionDictateArea"
+              placeholder="Observações gerais da sessão (ditadas por voz ou digitadas manualmente)…"
+              rows="5"
+              aria-label="Observações gerais da sessão por voz"
+            ></textarea>
+            <p class="audio-compat-note">ℹ️ Suportado no Google Chrome, Edge e Safari. No Firefox, use a gravação de áudio.</p>
+          </div>
+
+          <!-- Card: Gravador de Sessão -->
+          <div class="audio-feature-card">
+            <div class="audio-feature-card-header">
+              <span class="audio-feature-icon">🔴</span>
+              <div>
+                <h3 class="audio-feature-title">Gravador de Sessão</h3>
+                <p class="audio-feature-desc">Grave amostras de áudio da sessão como evidência clínica. O arquivo fica salvo localmente no navegador e pode ser baixado.</p>
+              </div>
+            </div>
+            <div class="audio-controls-bar">
+              <button class="audio-btn audio-btn-record" id="btnSessionRecord" title="Gravar áudio da sessão">
+                <span class="btn-icon"></span>
+                <span class="btn-label">Gravar Sessão</span>
+              </button>
+            </div>
+            <!-- Lista de gravações -->
+            <div class="audio-session-list" id="sessionAudioList">
+              <p class="audio-empty-state">📢 Nenhuma gravação ainda. Clique em <strong>Gravar Sessão</strong> para começar.</p>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Nota sobre marcos -->
+        <div class="audio-tab-info-box">
+          <span class="audio-tab-info-icon">💡</span>
+          <div>
+            <strong>Dica:</strong> Nos cards de cada marco (aba Avaliação Ativa), você também encontra botões de <strong>🎤 Ditar</strong> e <strong>🔴 Gravar</strong> diretamente associados ao marco avaliado, permitindo gravar evidências pontuais de cada item clínico.
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ────── Aba 3: Exportar / Importar ────── -->
     <section id="tab-export" class="tab-panel">
       <div class="export-panel">
 
