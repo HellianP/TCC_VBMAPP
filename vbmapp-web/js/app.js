@@ -452,7 +452,112 @@
         textarea.style.height = textarea.scrollHeight + "px";
       });
     });
-  }
+
+    // ► Áudio nos cards de marco
+    if (typeof AudioManager !== "undefined") {
+      // Botões de Ditado por Marco
+      $$(".milestone-dictate-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const milestoneId = btn.dataset.milestoneId;
+          const assessmentIdx = state.activeAssessment;
+          const card = document.querySelector(`[data-milestone-card="${milestoneId}"]`);
+          const textarea = card ? card.querySelector(".milestone-notes") : null;
+          if (!textarea) return;
+
+          const isListening = btn.classList.contains("listening");
+          if (isListening) {
+            AudioManager.stopDictation();
+            btn.classList.remove("listening");
+            btn.querySelector(".btn-label").textContent = "Ditar";
+          } else {
+            // Para qualquer outro ditado ativo
+            $$(".milestone-dictate-btn.listening").forEach(b => {
+              b.classList.remove("listening");
+              b.querySelector(".btn-label").textContent = "Ditar";
+            });
+            $("#btnSessionDictate")?.classList.remove("listening");
+            AudioManager.stopDictation();
+
+            AudioManager.startDictation(milestoneId, assessmentIdx, textarea);
+            btn.classList.add("listening");
+            btn.querySelector(".btn-label").textContent = "Parar Ditado";
+          }
+        });
+      });
+
+      // Botões de Gravação por Marco
+      $$(".milestone-record-btn").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const milestoneId = btn.dataset.milestoneId;
+          const assessmentIdx = state.activeAssessment;
+          const timerEl = document.querySelector(`.milestone-rec-timer[data-timer="${milestoneId}"]`);
+          const containerEl = document.querySelector(`[data-audio-container="${milestoneId}"]`);
+          const isRecording = btn.classList.contains("recording");
+
+          if (isRecording) {
+            // Parar
+            AudioManager.stopRecording();
+            btn.classList.remove("recording");
+            btn.querySelector(".btn-label").textContent = "Gravar";
+            if (timerEl) { timerEl.classList.remove("visible"); timerEl.textContent = ""; }
+          } else {
+            // Para gravações anteriores de outros marcos
+            $$(".milestone-record-btn.recording").forEach(b => {
+              b.classList.remove("recording");
+              b.querySelector(".btn-label").textContent = "Gravar";
+            });
+            AudioManager.stopRecording();
+
+            btn.classList.add("recording");
+            btn.querySelector(".btn-label").textContent = "Parar";
+            if (timerEl) timerEl.classList.add("visible");
+
+            try {
+              await AudioManager.startRecording(milestoneId, assessmentIdx, timerEl, (html, key) => {
+                // Parar visual
+                btn.classList.remove("recording");
+                btn.querySelector(".btn-label").textContent = "Gravar";
+                if (timerEl) { timerEl.classList.remove("visible"); timerEl.textContent = ""; }
+
+                // Inserir player no container
+                if (containerEl) {
+                  containerEl.innerHTML = html;
+                  AudioManager.bindPlayer(containerEl, key, () => {
+                    containerEl.innerHTML = "";
+                  });
+                }
+              });
+            } catch (err) {
+              btn.classList.remove("recording");
+              btn.querySelector(".btn-label").textContent = "Gravar";
+              if (timerEl) { timerEl.classList.remove("visible"); }
+              alert("Erro ao acessar microfone: " + err.message);
+            }
+          }
+        });
+      });
+
+      // Carrega players de áudios já gravados para os marcos visíveis
+      $$(".milestone-record-btn").forEach(async btn => {
+        const milestoneId = btn.dataset.milestoneId;
+        const assessmentIdx = state.activeAssessment;
+        const containerEl = document.querySelector(`[data-audio-container="${milestoneId}"]`);
+        if (!containerEl) return;
+        try {
+          const result = await AudioManager.renderPlayerForCard(milestoneId, assessmentIdx);
+          if (result) {
+            containerEl.innerHTML = result.html;
+            AudioManager.bindPlayer(containerEl, result.key, () => {
+              containerEl.innerHTML = "";
+            });
+          }
+        } catch (e) {
+          // Sem áudio salvo — ok
+        }
+      });
+    }
+
+  } // fim bindMilestoneEvents
 
   function syncCriteriaRadio(milestoneId, score) {
     const criteria = document.querySelector(`[data-criteria="${milestoneId}"]`);
@@ -1306,6 +1411,150 @@
         }
       });
     }
+
+    // ► Inicializa o módulo de áudio
+    if (typeof AudioManager !== "undefined") {
+      AudioManager.init().then(() => bindAudioModule());
+    }
+  }
+
+  // ════════════════════════════════════════════════════════════
+  //  CENTRAL DE ÁUDIO DA SESSÃO
+  // ════════════════════════════════════════════════════════════
+  function bindAudioModule() {
+    const btnDictate   = $("#btnSessionDictate");
+    const btnRecord    = $("#btnSessionRecord");
+    const timerEl      = $("#sessionRecTimer");
+    const textarea     = $("#sessionDictateArea");
+    const audioList    = $("#sessionAudioList");
+    const statusDot    = $("#audioStatusDot");
+    const statusText   = $("#audioStatusText");
+
+    // Suporte a transcrição?
+    if (!AudioManager.isSpeechSupported() && btnDictate) {
+      btnDictate.title = "Ditado por voz não suportado neste navegador. Use Chrome ou Edge.";
+      btnDictate.style.opacity = "0.5";
+    }
+
+    function setStatus(state, text) {
+      if (!statusDot || !statusText) return;
+      statusDot.className = "audio-status-dot";
+      if (state === "recording") statusDot.classList.add("active-rec");
+      if (state === "listening") statusDot.classList.add("active-mic");
+      statusText.textContent = text;
+    }
+
+    // ─── Botão Ditar Observação (Sessão) ───
+    if (btnDictate) {
+      btnDictate.addEventListener("click", () => {
+        const isListening = btnDictate.classList.contains("listening");
+        if (isListening) {
+          AudioManager.stopSessionDictation();
+          btnDictate.classList.remove("listening");
+          btnDictate.querySelector(".btn-label").textContent = "Ditar Observação";
+          if (textarea) textarea.classList.remove("listening-glow");
+          setStatus("", "Ditado encerrado.");
+        } else {
+          // Para qualquer ditado ativo nos cards
+          $$(".milestone-dictate-btn.listening").forEach(b => {
+            b.classList.remove("listening");
+            b.querySelector(".btn-label").textContent = "Ditar";
+          });
+          AudioManager.stopDictation();
+
+          AudioManager.startSessionDictation(textarea);
+          btnDictate.classList.add("listening");
+          btnDictate.querySelector(".btn-label").textContent = "Parar Ditado";
+          if (textarea) textarea.classList.add("listening-glow");
+          setStatus("listening", "Ouvindo… Fale agora. O texto será transcrito automaticamente.");
+        }
+      });
+    }
+
+    // ─── Botão Gravar Sessão ───
+    if (btnRecord) {
+      btnRecord.addEventListener("click", async () => {
+        const isRecording = btnRecord.classList.contains("recording");
+        if (isRecording) {
+          AudioManager.stopSessionRecording();
+          btnRecord.classList.remove("recording");
+          btnRecord.querySelector(".btn-label").textContent = "Gravar Sessão";
+          if (timerEl) { timerEl.classList.remove("visible"); }
+          setStatus("", "Gravação concluída. Player disponível abaixo.");
+        } else {
+          // Para gravações de marcos ativos
+          $$(".milestone-record-btn.recording").forEach(b => {
+            b.classList.remove("recording");
+            b.querySelector(".btn-label").textContent = "Gravar";
+          });
+          AudioManager.stopRecording();
+
+          btnRecord.classList.add("recording");
+          btnRecord.querySelector(".btn-label").textContent = "Parar Gravação";
+          if (timerEl) timerEl.classList.add("visible");
+          setStatus("recording", "Gravando sessão… Clique em \"Parar Gravação\" quando terminar.");
+
+          try {
+            await AudioManager.startSessionRecording(
+              state.activeAssessment,
+              timerEl,
+              (html, key) => {
+                // Parar visual
+                btnRecord.classList.remove("recording");
+                btnRecord.querySelector(".btn-label").textContent = "Gravar Sessão";
+                if (timerEl) { timerEl.classList.remove("visible"); }
+                setStatus("", "Gravação salva! Reproduza o áudio abaixo.");
+
+                // Inserir player na lista
+                if (audioList) {
+                  if (!audioList.querySelector(".audio-session-list-title")) {
+                    const title = document.createElement("p");
+                    title.className = "audio-session-list-title";
+                    title.textContent = "📂 Gravações desta sessão";
+                    audioList.prepend(title);
+                  }
+                  const wrapper = document.createElement("div");
+                  wrapper.innerHTML = html;
+                  audioList.appendChild(wrapper.firstElementChild);
+                  AudioManager.bindPlayer(audioList, key, () => {
+                    // Remove player ao deletar
+                    const card = audioList.querySelector(`[data-audio-key="${key}"]`);
+                    if (card) card.remove();
+                    if (!audioList.querySelector(".audio-player-card")) {
+                      const t = audioList.querySelector(".audio-session-list-title");
+                      if (t) t.remove();
+                    }
+                  });
+                }
+              }
+            );
+          } catch (err) {
+            btnRecord.classList.remove("recording");
+            btnRecord.querySelector(".btn-label").textContent = "Gravar Sessão";
+            if (timerEl) { timerEl.classList.remove("visible"); }
+            setStatus("", "Erro: " + err.message);
+          }
+        }
+      });
+    }
+
+    // Carrega gravações de sessão já existentes no IndexedDB
+    AudioManager.renderSessionAudios(state.activeAssessment).then(results => {
+      if (!results || !results.length || !audioList) return;
+      const title = document.createElement("p");
+      title.className = "audio-session-list-title";
+      title.textContent = "📂 Gravações desta sessão";
+      audioList.prepend(title);
+      results.forEach(({ html, key }) => {
+        const wrapper = document.createElement("div");
+        wrapper.innerHTML = html;
+        audioList.appendChild(wrapper.firstElementChild);
+        AudioManager.bindPlayer(audioList, key, () => {
+          const card = audioList.querySelector(`[data-audio-key="${key}"]`);
+          if (card) card.remove();
+        });
+      });
+    }).catch(() => {});
   }
 
   // ═══════════════════════════════════════════════════════════

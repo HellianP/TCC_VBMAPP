@@ -133,6 +133,54 @@
             <!-- Gerado dinamicamente por app.js -->
           </div>
 
+          <!-- ═══ CENTRAL DE ÁUDIO DA SESSÃO ═══ -->
+          <div class="audio-session-panel" id="audioSessionPanel" aria-label="Central de Áudio da Sessão">
+            <div class="audio-session-header">
+              <span class="audio-session-icon">🎙️</span>
+              <span class="audio-session-title">Central de Áudio da Sessão</span>
+              <span class="audio-session-badge" id="audioSessionBadge">v4.0</span>
+            </div>
+
+            <!-- Controles: Ditado e Gravação -->
+            <div class="audio-controls-bar">
+              <!-- Ditado por voz (transcrição sem salvar arquivo) -->
+              <button class="audio-btn audio-btn-dictate" id="btnSessionDictate" title="Iniciar ditado por voz: fale e o texto é digitado automaticamente no campo abaixo">
+                <span class="btn-icon">🎤</span>
+                <span class="btn-label">Ditar Observação</span>
+              </button>
+
+              <!-- Gravação real de áudio -->
+              <button class="audio-btn audio-btn-record" id="btnSessionRecord" title="Gravar áudio da sessão (salvo localmente no navegador)">
+                <span class="btn-icon"></span>
+                <span class="btn-label">Gravar Sessão</span>
+              </button>
+
+              <!-- Timer de gravação -->
+              <span class="audio-rec-timer" id="sessionRecTimer">00:00</span>
+            </div>
+
+            <!-- Barra de status -->
+            <div class="audio-status-bar" id="audioStatusBar">
+              <span class="audio-status-dot" id="audioStatusDot"></span>
+              <span id="audioStatusText">Pronto. Clique em "Ditar Observação" para transcrever voz, ou "Gravar Sessão" para capturar áudio.</span>
+            </div>
+
+            <!-- Textarea de ditado da sessão -->
+            <textarea
+              class="audio-session-textarea"
+              id="sessionDictateArea"
+              placeholder="Observações gerais da sessão (ditadas por voz ou digitadas manualmente)…"
+              rows="3"
+              aria-label="Observações gerais da sessão por voz"
+            ></textarea>
+
+            <!-- Lista de gravações de áudio da sessão -->
+            <div class="audio-session-list" id="sessionAudioList">
+              <!-- Players inseridos dinamicamente pelo audioManager.js -->
+            </div>
+          </div>
+          <!-- ═══ FIM CENTRAL DE ÁUDIO ═══ -->
+
           <div id="domains-accordion">
             <!-- Gerado dinamicamente por app.js -->
           </div>
@@ -649,6 +697,7 @@
   <script src="js/excelExport.js"></script>
   <script src="js/reportPdf.js"></script>
   <script src="js/longitudinal.js"></script>
+  <script src="js/audioManager.js"></script>
   <script src="js/app.js"></script>
   <script src="js/tour.js"></script>
   <script src="js/sessionTransfer.js"></script>
