@@ -3206,6 +3206,7 @@ body {
   pointer-events: auto;
 }
 
+/* Modo SVG (guia geral) */
 .tour-svg {
   width: 100%;
   height: 100%;
@@ -3218,6 +3219,27 @@ body {
               y 0.4s cubic-bezier(.4,0,.2,1),
               width 0.4s cubic-bezier(.4,0,.2,1),
               height 0.4s cubic-bezier(.4,0,.2,1);
+}
+
+/* Modo 4 painéis (TCC) — buraco real para pointer-events */
+.tour-overlay-panels {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.tour-overlay-panels.tour-overlay-visible {
+  opacity: 1;
+}
+
+.tour-panel {
+  position: fixed;
+  background: rgba(15, 23, 42, 0.72);
+  pointer-events: auto;
+  transition: all 0.4s cubic-bezier(.4,0,.2,1);
 }
 
 /* ── Tooltip ── */
