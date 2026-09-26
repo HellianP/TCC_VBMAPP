@@ -11,6 +11,13 @@
   <meta name="mobile-web-app-capable" content="yes">
   <title>VB-MAPP Nível 1 — Avaliação Digital</title>
   <link rel="stylesheet" href="css/styles.css">
+
+  <!-- Compressão Base64 para transferência de sessão -->
+  <script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script>
+  <!-- Geração de QR Code client-side -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- Leitura de QR Code via câmera -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 </head>
 <body>
 
@@ -30,6 +37,22 @@
         <span class="tour-btn-icon">❓</span>
         <span class="tour-btn-label">Guia</span>
       </button>
+
+      <!-- ── Botões de Transferência de Sessão ── -->
+      <div class="session-transfer-btns">
+        <button id="btn-open-export-code" class="transfer-btn transfer-btn-export" title="Gerar código/QR Code para compartilhar esta avaliação" aria-label="Gerar Código ou QR Code">
+          <span class="transfer-btn-icon">📤</span>
+          <span class="transfer-btn-label">Gerar QR</span>
+        </button>
+        <button id="btn-open-import-code" class="transfer-btn transfer-btn-import" title="Importar avaliação via código ou câmera" aria-label="Importar via Código ou QR">
+          <span class="transfer-btn-icon">📥</span>
+          <span class="transfer-btn-label">Importar</span>
+        </button>
+        <button id="btn-open-reset-session" class="transfer-btn transfer-btn-reset" title="Resetar sessão para novo paciente" aria-label="Resetar Sessão">
+          <span class="transfer-btn-icon">🔄</span>
+          <span class="transfer-btn-label">Resetar</span>
+        </button>
+      </div>
     </div>
     <div class="patient-info">
       <input type="text" id="patientCode" placeholder="Código / Iniciais" maxlength="20" autocomplete="off">
@@ -445,6 +468,150 @@
     </div>
   </div>
 
+  <!-- ═══════════════════ MODAL: EXPORTAR SESSÃO ═══════════════════ -->
+  <div class="transfer-modal-overlay" id="modal-export-transfer" role="dialog" aria-modal="true" aria-labelledby="export-modal-title" style="display:none">
+    <div class="transfer-modal-content">
+
+      <div class="transfer-modal-header">
+        <div class="transfer-modal-title-wrap">
+          <span class="transfer-modal-icon export-icon">📤</span>
+          <div>
+            <h2 id="export-modal-title" class="transfer-modal-title">Compartilhar Sessão Local</h2>
+            <p class="transfer-modal-subtitle">Transfira esta avaliação para outro dispositivo com total sigilo — sem envio a servidores.</p>
+          </div>
+        </div>
+        <button class="transfer-modal-close" id="btn-close-export-modal" aria-label="Fechar modal">✕</button>
+      </div>
+
+      <div class="transfer-modal-body">
+        <!-- QR Code -->
+        <div class="qrcode-wrap">
+          <div id="qrcode-display" class="qrcode-container"></div>
+          <p class="qrcode-hint">📱 Aponte a câmera do outro dispositivo para o QR Code</p>
+        </div>
+
+        <!-- Divisor -->
+        <div class="transfer-divider"><span>ou use o código textual abaixo</span></div>
+
+        <!-- Código textual -->
+        <div class="transfer-code-wrap">
+          <textarea
+            id="txt-transfer-code"
+            class="transfer-code-textarea"
+            readonly
+            spellcheck="false"
+            autocomplete="off"
+            placeholder="Gerando código…"
+            rows="5"
+            aria-label="Código de transferência da sessão"
+          ></textarea>
+          <div class="transfer-code-actions">
+            <button id="btn-copy-transfer-code" class="transfer-action-btn copy-btn">📋 Copiar Código</button>
+            <button id="btn-select-all-code" class="transfer-action-btn select-btn">Selecionar Tudo</button>
+          </div>
+        </div>
+
+        <!-- Aviso -->
+        <div class="transfer-security-note">
+          <span>🔒</span>
+          <span>O QR Code pode ter limite de dados dependendo da câmera. O código textual é sempre a alternativa mais confiável.</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════ MODAL: IMPORTAR SESSÃO ═══════════════════ -->
+  <div class="transfer-modal-overlay" id="modal-import-transfer" role="dialog" aria-modal="true" aria-labelledby="import-modal-title" style="display:none">
+    <div class="transfer-modal-content">
+
+      <div class="transfer-modal-header">
+        <div class="transfer-modal-title-wrap">
+          <span class="transfer-modal-icon import-icon">📥</span>
+          <div>
+            <h2 id="import-modal-title" class="transfer-modal-title">Importar Sessão</h2>
+            <p class="transfer-modal-subtitle">Restaure uma avaliação a partir de um código ou leitura de QR Code.</p>
+          </div>
+        </div>
+        <button class="transfer-modal-close" id="btn-close-import-modal" aria-label="Fechar modal">✕</button>
+      </div>
+
+      <!-- Abas internas -->
+      <div class="import-tabs">
+        <button id="import-tab-btn-paste" class="import-tab-btn active" aria-selected="true">📋 Colar Código</button>
+        <button id="import-tab-btn-camera" class="import-tab-btn" aria-selected="false">📷 Escanear Câmera</button>
+      </div>
+
+      <!-- Aba: Colar Código -->
+      <div id="import-tab-paste" class="import-tab-panel active">
+        <div class="transfer-modal-body">
+          <label class="import-label" for="txt-import-code">Cole o código gerado no outro dispositivo:</label>
+          <textarea
+            id="txt-import-code"
+            class="transfer-code-textarea import-textarea"
+            spellcheck="false"
+            autocomplete="off"
+            placeholder="VBMAPP-V1:... (cole aqui o código completo)"
+            rows="6"
+            aria-label="Campo para colar o código de transferência"
+          ></textarea>
+          <button id="btn-restore-session" class="transfer-restore-btn">
+            <span>✅</span> Restaurar Avaliação
+          </button>
+        </div>
+      </div>
+
+      <!-- Aba: Câmera -->
+      <div id="import-tab-camera" class="import-tab-panel">
+        <div class="transfer-modal-body camera-body">
+          <p class="camera-instruction">Posicione o QR Code gerado no campo de visão da câmera:</p>
+          <div id="qr-reader" class="qr-reader-container"></div>
+          <div class="camera-controls">
+            <button id="btn-camera-start" class="transfer-action-btn camera-start-btn">📷 Iniciar Câmera</button>
+            <button id="btn-camera-stop" class="transfer-action-btn camera-stop-btn" style="display:none">⏹ Parar Câmera</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════ MODAL: RESETAR SESSÃO ═══════════════════ -->
+  <div class="transfer-modal-overlay" id="modal-reset-session" role="dialog" aria-modal="true" aria-labelledby="reset-modal-title" style="display:none">
+    <div class="transfer-modal-content transfer-modal-compact">
+
+      <div class="transfer-modal-header">
+        <div class="transfer-modal-title-wrap">
+          <span class="transfer-modal-icon reset-icon">🔄</span>
+          <div>
+            <h2 id="reset-modal-title" class="transfer-modal-title">Resetar Sessão</h2>
+            <p class="transfer-modal-subtitle">Limpar todos os dados para um novo paciente.</p>
+          </div>
+        </div>
+        <button class="transfer-modal-close" id="btn-close-reset-modal" aria-label="Fechar modal">✕</button>
+      </div>
+
+      <div class="transfer-modal-body">
+        <div class="reset-warning-box">
+          <span class="reset-warning-icon">⚠️</span>
+          <div>
+            <p class="reset-warning-title">Atenção: esta ação não pode ser desfeita!</p>
+            <p class="reset-warning-desc">Todos os dados do paciente atual serão <strong>permanentemente apagados</strong>: código do paciente, data de nascimento, scores das 4 avaliações e todas as observações clínicas.</p>
+            <p class="reset-warning-tip">💡 <strong>Dica:</strong> Antes de resetar, exporte a sessão atual via QR Code ou código para preservar um backup local.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="transfer-modal-footer">
+        <button id="btn-cancel-reset" class="reset-cancel-btn">Cancelar</button>
+        <button id="btn-confirm-reset" class="reset-confirm-btn">
+          <span>🗑️</span> Confirmar Reset
+        </button>
+      </div>
+
+    </div>
+  </div>
+
   <!-- ═══════════════════ TOAST CONTAINER ═══════════════════ -->
   <div class="toast-container" id="toastContainer"></div>
 
@@ -459,6 +626,7 @@
   <script src="js/longitudinal.js"></script>
   <script src="js/app.js"></script>
   <script src="js/tour.js"></script>
+  <script src="js/sessionTransfer.js"></script>
   <script>
     // Bind guide button & auto-show on first visit
     document.addEventListener('DOMContentLoaded', () => {
