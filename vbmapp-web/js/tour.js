@@ -153,7 +153,7 @@ const TourModule = (() => {
     {
       target: ".matrix-container",
       title: "🧩 Atividade 5 · Grade Oficial de 45 Marcos",
-      text: "👉 <strong>Faça agora:</strong> Veja como as células refletem as notas. Alterne entre <strong>Modo Oficial (Diagonal)</strong> e <strong>Modo Recente (Integral)</strong>.<br><br><em>Mantém a identidade visual do protocolo de Sundberg.</em>",
+      text: "👉 <strong>Faça agora:</strong> Veja como as células refletem as notas. Alterne entre <strong>Recente (Atividade Atual)</strong> e <strong>Protocolo (Todas as Atividades) </strong>.<br><br><em>Pode clicar diretamente na pontuação se preferir.</em>",
       position: "top",
       prepareStep: () => {
         const tab = document.querySelector('.master-tab[data-tab="0"]');
