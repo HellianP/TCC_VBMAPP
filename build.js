@@ -42,15 +42,19 @@ for (const file of jsFiles) {
   combinedJs += `\n/* --- ${file} --- */\n` + fs.readFileSync(filePath, 'utf8') + '\n';
 }
 
-// Adicionar inicializador do tour
+// Adicionar inicializadores do tour
 combinedJs += `
 document.addEventListener('DOMContentLoaded', function() {
   var tourBtn = document.getElementById('tourStartBtn');
   if (tourBtn && typeof TourModule !== 'undefined') {
-    tourBtn.addEventListener('click', function() { TourModule.start(); });
+    tourBtn.addEventListener('click', function() { TourModule.start('guide'); });
   }
-  if (typeof TourModule !== 'undefined' && TourModule.autoShowIfFirstVisit) {
-    TourModule.autoShowIfFirstVisit();
+  var tourTccBtn = document.getElementById('tourTccStartBtn');
+  if (tourTccBtn && typeof TourModule !== 'undefined') {
+    tourTccBtn.addEventListener('click', function() { TourModule.start('tcc'); });
+  }
+  if (typeof TourModule !== 'undefined' && TourModule.checkAutoStart) {
+    TourModule.checkAutoStart();
   }
 });
 `;

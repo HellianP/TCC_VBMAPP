@@ -3483,6 +3483,118 @@ body.tour-active {
   }
 }
 
+/* ═══════════════════════════════════════════════════════════
+   TOUR TCC — Roteiro Experimental de Usabilidade
+   ═══════════════════════════════════════════════════════════ */
+
+/* Botão Tour TCC no Header */
+.tour-btn-tcc {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(5, 150, 105, 0.22));
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  color: #059669;
+  position: relative;
+  font-weight: 700;
+}
+
+.tour-btn-tcc:hover {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.28), rgba(5, 150, 105, 0.38));
+  border-color: #10b981;
+  color: #047857;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+}
+
+[data-theme="dark"] .tour-btn-tcc {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(5, 150, 105, 0.3));
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #34d399;
+}
+
+[data-theme="dark"] .tour-btn-tcc:hover {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.35), rgba(5, 150, 105, 0.45));
+  border-color: #34d399;
+  color: #6ee7b7;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);
+}
+
+/* Destaque Interativo dos Elementos do Tour */
+.tour-active-highlight {
+  position: relative !important;
+  z-index: 10001 !important;
+  pointer-events: auto !important;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.8), 0 10px 30px rgba(0, 0, 0, 0.3) !important;
+  border-radius: var(--radius-md) !important;
+  transition: box-shadow 0.3s ease !important;
+}
+
+/* Tema TCC para o Tooltip */
+.tour-tooltip.tour-theme-tcc {
+  z-index: 10005;
+  border-color: rgba(16, 185, 129, 0.4);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(16, 185, 129, 0.3);
+}
+
+.tour-tooltip.tour-theme-tcc .tour-tooltip-header {
+  background: linear-gradient(135deg, #059669, #10b981);
+}
+
+.tour-tooltip.tour-theme-tcc .tour-step-badge {
+  background: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+}
+
+.tour-tooltip.tour-theme-tcc .tour-dot.done {
+  background: #10b981;
+  opacity: 0.75;
+}
+
+.tour-tooltip.tour-theme-tcc .tour-dot.active {
+  background: #059669;
+  transform: scale(1.3);
+}
+
+.tour-tooltip.tour-theme-tcc .tour-next-btn {
+  background: linear-gradient(135deg, #10b981, #059669);
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.35);
+}
+
+.tour-tooltip.tour-theme-tcc .tour-next-btn:hover {
+  background: linear-gradient(135deg, #059669, #047857);
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.45);
+}
+
+/* Botão de chamada para o formulário SUS no final do Tour */
+.tour-btn-open-sus {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: #ffffff !important;
+  border: none;
+  padding: 11px 20px;
+  border-radius: var(--radius-md);
+  font-family: var(--font-family);
+  font-size: var(--font-sm);
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);
+  transition: all 0.2s ease;
+  text-decoration: none;
+}
+
+.tour-btn-open-sus:hover {
+  background: linear-gradient(135deg, #059669, #047857);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(16, 185, 129, 0.55);
+}
+
+.tour-tcc-success-box {
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
 
 /* ═══════════════════════════════════════════════════════════
    SESSION TRANSFER — Botões do Header, Modais, QR Code
