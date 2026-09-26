@@ -1,7 +1,10 @@
 /**
  * VB-MAPP 3 Níveis — Lógica Principal (app.js)
- * Estado central, renderização, cronômetro, localStorage e eventos
+ * Trabalho de Conclusão de Curso (TCC)
  * Suporta 170 marcos em 16 domínios (Níveis 1, 2 e 3)
+ * Copyright (c) 2026 Hellian Peixinho. Todos os direitos reservados.
+ * Protegido pelas Leis nº 9.609/98 (Software) e nº 9.610/98 (Direitos Autorais).
+ * Proibida reprodução total ou parcial sem autorização prévia por escrito.
  */
 
 (() => {
@@ -1175,6 +1178,68 @@
   }
 
   // ═══════════════════════════════════════════════════════════
+  //  MODAL TERMOS DE DIREITOS AUTORAIS E PROTEÇÃO LEGAL
+  // ═══════════════════════════════════════════════════════════
+  function showLegalModal() {
+    const modal = $("#legalModal");
+    if (modal) {
+      modal.style.display = "flex";
+      modal.classList.add("visible");
+      const ackBtn = $("#btnAckLegalModal");
+      if (ackBtn) ackBtn.focus();
+    }
+  }
+
+  function hideLegalModal() {
+    const modal = $("#legalModal");
+    if (modal) {
+      modal.classList.remove("visible");
+      modal.style.display = "none";
+    }
+  }
+
+  function bindLegalProtection() {
+    const openBtn = $("#btnOpenLegalModal");
+    const closeBtn = $("#btnCloseLegalModal");
+    const ackBtn = $("#btnAckLegalModal");
+    const modal = $("#legalModal");
+
+    if (openBtn) openBtn.addEventListener("click", showLegalModal);
+    if (closeBtn) closeBtn.addEventListener("click", hideLegalModal);
+    if (ackBtn) ackBtn.addEventListener("click", hideLegalModal);
+
+    if (modal) {
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) hideLegalModal();
+      });
+    }
+
+    // Fechar com Escape
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && modal && modal.classList.contains("visible")) {
+        hideLegalModal();
+      }
+    });
+
+    // Interceptação de atalhos de cópia/salvamento do navegador
+    document.addEventListener("keydown", (e) => {
+      const isMac = navigator.platform.toUpperCase().indexOf("MAC") >= 0;
+      const cmdOrCtrl = isMac ? e.metaKey : e.ctrlKey;
+
+      // Ctrl + S (ou Cmd + S) -> Bloqueia salvar página do navegador e orienta o usuário
+      if (cmdOrCtrl && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        showToast("⚠️ Aplicação protegida por direitos autorais (Leis nº 9.609/98 e 9.610/98). Utilize a aba 'Exportar' para gerar relatórios oficiais em Excel ou PDF.", "warning", 5000);
+      }
+
+      // Ctrl + U -> Bloqueia atalho comum de ver código fonte
+      if (cmdOrCtrl && e.key.toLowerCase() === "u") {
+        e.preventDefault();
+      }
+    });
+  }
+
+  // ═══════════════════════════════════════════════════════════
   //  EXPORT / IMPORT BINDINGS
   // ═══════════════════════════════════════════════════════════
   function bindExportImportEvents() {
@@ -1406,6 +1471,7 @@
     bindChartToggle();
     bindMatrixModeToggle();
     bindLgpdModal();
+    bindLegalProtection();
     bindExportImportEvents();
 
     // Apply saved UI state

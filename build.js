@@ -30,8 +30,10 @@ const jsFiles = [
   'excelExport.js',
   'reportPdf.js',
   'longitudinal.js',
+  'audioManager.js',
   'app.js',
-  'tour.js'
+  'tour.js',
+  'sessionTransfer.js'
 ];
 
 console.log('🔗 Concatenando scripts JS...');

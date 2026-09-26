@@ -1,8 +1,8 @@
 /**
  * VB-MAPP — Módulo de Transferência de Sessão (sessionTransfer.js)
- * Exportação/Importação via Código Compacto (Base64/LZString) e QR Code
- * Reset de sessão para novo paciente
- * 100% client-side — sem servidores externos
+ * Trabalho de Conclusão de Curso (TCC)
+ * Copyright (c) 2026 Hellian Peixinho. Todos os direitos reservados.
+ * Protegido pelas Leis nº 9.609/98 e nº 9.610/98.
  */
 
 const SessionTransferModule = (() => {

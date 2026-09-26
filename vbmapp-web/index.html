@@ -9,6 +9,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="mobile-web-app-capable" content="yes">
+  <meta name="author" content="Hellian Peixinho">
+  <meta name="copyright" content="© 2026 Hellian Peixinho. Todos os direitos reservados.">
   <title>VB-MAPP 3 Níveis — Avaliação Digital (0–48 meses)</title>
   <link rel="stylesheet" href="css/styles.css">
 
@@ -536,6 +538,69 @@
     </section>
 
   </main>
+
+  <!-- ═══════════════════ FOOTER & DIREITOS AUTORAIS ═══════════════════ -->
+  <footer class="app-footer" id="appFooter">
+    <div class="footer-container">
+      <div class="footer-brand">
+        <span class="footer-badge">🛡️ TCC • PROPRIEDADE INTELECTUAL PROTEGIDA</span>
+        <p class="footer-copy">© 2026 <strong>Hellian Peixinho</strong>. Todos os direitos reservados.</p>
+        <p class="footer-legalsub">Projeto desenvolvido como Trabalho de Conclusão de Curso (TCC). Proibida a cópia, reprodução, distribuição ou engenharia reversa sem autorização prévia por escrito (Leis nº 9.609/98 e 9.610/98).</p>
+      </div>
+      <div class="footer-actions">
+        <button type="button" class="btn-legal-notice" id="btnOpenLegalModal" title="Exibir Termos de Direitos Autorais e Proteção Legal">
+          <span class="legal-icon">⚖️</span>
+          <span>Termos de Proteção Legal</span>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ═══════════════════ MODAL DIREITOS AUTORAIS & PROTEÇÃO LEGAL ═══════════════════ -->
+  <div class="modal-overlay" id="legalModal" role="dialog" aria-modal="true" aria-labelledby="legalTitle" style="display:none">
+    <div class="modal-content modal-legal-content">
+      <div class="modal-header">
+        <span class="modal-icon">⚖️</span>
+        <div class="modal-title-group">
+          <h2 id="legalTitle">Aviso de Direitos Autorais e Propriedade Intelectual</h2>
+          <p class="modal-subtitle">Trabalho de Conclusão de Curso (TCC) • Autoria e Titularidade Exclusiva</p>
+        </div>
+        <button type="button" class="modal-close-btn" id="btnCloseLegalModal" aria-label="Fechar modal de termos">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-section legal-highlight-box">
+          <p><strong>Autor e Desenvolvedor:</strong> Hellian Peixinho</p>
+          <p><strong>Natureza da Obra:</strong> Trabalho de Conclusão de Curso (TCC) / Software Proprietário</p>
+          <p><strong>Regime de Proteção:</strong> Todos os direitos autorais, morais e patrimoniais reservados.</p>
+        </div>
+        <div class="modal-section">
+          <h3>📜 Amparo na Legislação Brasileira</h3>
+          <p>Esta aplicação web, seu código-fonte, layout visual, fluxos de avaliação e estrutura normativa estão expressamente protegidos pela legislação federal:</p>
+          <ul>
+            <li><strong>Lei nº 9.609/1998 (Lei do Software):</strong> Confere regime de proteção à propriedade intelectual de programas de computador pelo prazo de 50 anos.</li>
+            <li><strong>Lei nº 9.610/1998 (Direitos Autorais):</strong> Veda qualquer reprodução, clonagem, adaptação, modificação ou publicação não autorizada da criação.</li>
+            <li><strong>Art. 184 do Código Penal Brasileiro:</strong> Pune a violação de direitos autorais com sanções criminais e reparações civis por perdas e danos.</li>
+          </ul>
+        </div>
+        <div class="modal-section">
+          <h3>🚫 Proibições e Vedações Expressas</h3>
+          <ul>
+            <li><strong>Proibido Plágio Acadêmico:</strong> É expressamente proibido submeter este projeto, telas, código ou lógica como trabalho acadêmico ou TCC próprio de terceiros.</li>
+            <li><strong>Proibida Cópia ou Clonagem:</strong> Fica vedada a extração de código-fonte, clonagem de telas, raspagem ou republicação em outros servidores e repositórios.</li>
+            <li><strong>Proibido Uso Comercial:</strong> É vedada a venda, locação ou exploração comercial direta ou indireta deste software por terceiros.</li>
+            <li><strong>Engenharia Reversa:</strong> Proibida a descompilação ou engenharia reversa com finalidade de apropriação indevida da metodologia.</li>
+          </ul>
+        </div>
+        <div class="modal-section">
+          <h3>✅ Finalidade e Uso Permitido</h3>
+          <p>A aplicação é de uso livre exclusivamente para avaliações clínicas e acompanhamento comportamental individual pelo profissional de saúde/educador, com armazenamento seguro de dados no próprio navegador (em conformidade com a LGPD).</p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="modal-btn-confirm" id="btnAckLegalModal">Entendido e Concordo</button>
+      </div>
+    </div>
+  </div>
 
   <!-- ═══════════════════ MODAL LGPD ═══════════════════ -->
   <div class="modal-overlay" id="lgpdModal" role="dialog" aria-modal="true" aria-labelledby="lgpdTitle">
