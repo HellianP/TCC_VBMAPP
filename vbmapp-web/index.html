@@ -39,6 +39,10 @@
         <span class="tour-btn-icon">❓</span>
         <span class="tour-btn-label">Guia</span>
       </button>
+      <button id="tourTccStartBtn" class="tour-btn tour-btn-tcc" title="Iniciar Roteiro Experimental de Atividades (TCC)" aria-label="Iniciar Tour TCC">
+        <span class="tour-btn-icon">🎯</span>
+        <span class="tour-btn-label">Tour TCC</span>
+      </button>
 
       <!-- ── Botões de Transferência de Sessão ── -->
       <div class="session-transfer-btns">
@@ -693,10 +697,11 @@
   <script src="js/tour.js"></script>
   <script src="js/sessionTransfer.js"></script>
   <script>
-    // Bind guide button & auto-show on first visit
+    // Bind guide and TCC tour buttons & auto-show checks
     document.addEventListener('DOMContentLoaded', () => {
-      document.getElementById('tourStartBtn')?.addEventListener('click', () => TourModule.start());
-      TourModule.autoShowIfFirstVisit();
+      document.getElementById('tourStartBtn')?.addEventListener('click', () => TourModule.start('guide'));
+      document.getElementById('tourTccStartBtn')?.addEventListener('click', () => TourModule.start('tcc'));
+      TourModule.checkAutoStart();
     });
   </script>
 
