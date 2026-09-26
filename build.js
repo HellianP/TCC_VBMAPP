@@ -31,7 +31,8 @@ const jsFiles = [
   'reportPdf.js',
   'longitudinal.js',
   'app.js',
-  'tour.js'
+  'tour.js',
+  'sessionTransfer.js'
 ];
 
 console.log('🔗 Concatenando scripts JS...');
