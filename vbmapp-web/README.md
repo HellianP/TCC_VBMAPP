@@ -66,4 +66,4 @@ vbmapp-web/
 
 ## 📄 Licença
 
-Este software é um projeto acadêmico (TCC). O protocolo VB-MAPP é propriedade intelectual de Mark L. Sundberg / AVB Press.
+O código-fonte deste protótipo acadêmico (TCC — UNIVASF) é disponibilizado sob a **Licença MIT** (veja `LICENSE.md`). O conteúdo do protocolo VB-MAPP é propriedade intelectual de Mark L. Sundberg / AVB Press, utilizado com base na adaptação acadêmica do Projeto APRENDE/UFPA para fins de pesquisa.
