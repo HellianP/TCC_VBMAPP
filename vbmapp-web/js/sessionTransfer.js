@@ -1,8 +1,7 @@
 /**
  * VB-MAPP — Módulo de Transferência de Sessão (sessionTransfer.js)
  * Trabalho de Conclusão de Curso (TCC)
- * Copyright (c) 2026 Hellian Peixinho. Todos os direitos reservados.
- * Protegido pelas Leis nº 9.609/98 e nº 9.610/98.
+ * Copyright (c) 2026 Hellian Peixinho. Licença MIT (veja LICENSE.md).
  */
 
 const SessionTransferModule = (() => {

@@ -1,9 +1,8 @@
 /**
  * VB-MAPP Nível 1 — Lógica Principal (app.js)
  * Trabalho de Conclusão de Curso (TCC)
- * Copyright (c) 2026 Hellian Peixinho. Todos os direitos reservados.
- * Protegido pelas Leis nº 9.609/98 (Software) e nº 9.610/98 (Direitos Autorais).
- * Proibida reprodução total ou parcial sem autorização prévia por escrito.
+ * Copyright (c) 2026 Hellian Peixinho. Licença MIT (veja LICENSE.md).
+ * A licença não se estende ao conteúdo do protocolo VB-MAPP.
  */
 
 (() => {
@@ -988,7 +987,7 @@
       // Ctrl + S (ou Cmd + S) -> Bloqueia salvar página do navegador e orienta o usuário
       if (cmdOrCtrl && e.key.toLowerCase() === "s") {
         e.preventDefault();
-        showToast("⚠️ Aplicação protegida por direitos autorais (Leis nº 9.609/98 e 9.610/98). Utilize a aba 'Exportar' para gerar relatórios oficiais em Excel ou PDF.", "warning", 5000);
+        showToast("⚠️ Para guardar seus dados, utilize a aba 'Exportar' para gerar relatórios em Excel ou PDF.", "warning", 5000);
       }
 
       // Ctrl + U -> Bloqueia atalho comum de ver código fonte
